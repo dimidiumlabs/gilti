@@ -64,7 +64,7 @@ The filename extension selects JSON (`.json`), TOML (`.toml`), or YAML
 structure with `server`, `instance`, `git_storage`, `git`, `lfs`, `browser`,
 `access`, and `archive` sections.
 Unknown fields are rejected and omitted fields receive typed defaults. See the
-complete [`config/gilti.toml`](config/gilti.toml) example.
+complete [`deploy/gilti.toml`](deploy/gilti.toml) example.
 
 Durations use values such as `250ms`, `10s`, or `2m`. Byte sizes accept explicit
 units such as `32KiB` and `10MiB`. Git storage paths must be absolute and
@@ -97,14 +97,48 @@ ssh:
 ```
 
 ```console
-helm upgrade --install gilti ./charts/gilti \
+helm upgrade --install gilti ./deploy/charts/gilti \
   --namespace gilti --create-namespace \
   --values values.yaml \
   --set web.clonePrefix='ssh://git@git.dimidiumlabs.io/'
 ```
 
-See [`charts/gilti/README.md`](charts/gilti/README.md) for persistence, routing,
+See [`deploy/charts/gilti/README.md`](deploy/charts/gilti/README.md) for persistence, routing,
 and public-repository configuration.
+
+## Linux packages
+
+Signed APK, DEB, and RPM packages for AMD64, ARM64, and RISC-V 64 are
+published at [`pkg.dimidiumlabs.io/gilti`](https://pkg.dimidiumlabs.io/gilti/). Use the
+`nightly` channel for builds from `main` and the `stable` channel for `v*`
+releases. The packages install the service binary, default configuration, and
+systemd or OpenRC service definition.
+
+Native packages use the host OpenSSH daemon rather than starting another SSH
+server. They create the dedicated `git` account and generate its
+`~/.ssh/authorized_keys` with a restricted `gilti shell` forced command. Add one
+plain public key per line to `/etc/gilti/authorized_keys`, then restart Gilti:
+
+```console
+cat admin.pub | sudo tee -a /etc/gilti/authorized_keys
+sudo systemctl restart gilti
+ssh git@git.example.test
+```
+
+OpenRC users can run `sudo rc-service gilti restart`. The package does not
+replace or restart the host `sshd`; it relies on the normal
+`.ssh/authorized_keys` lookup for the `git` user. It creates a password-locked
+account and refuses to reuse an unmanaged existing `git` account. Do not enable
+another authentication source or unrestricted authorized-keys file for this
+account. If the host overrides `AuthorizedKeysFile`, include
+`/var/lib/gilti/git/.ssh/authorized_keys` in that server configuration. To pass
+Git wire-protocol v2 negotiation through OpenSSH, add the following scoped
+setting and reload `sshd`; Git remains functional without it:
+
+```text
+Match User git
+    AcceptEnv GIT_PROTOCOL
+```
 
 ## Development
 
@@ -116,7 +150,7 @@ cargo fmt -- --check
 cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
 shellcheck scripts/*.sh tests/*.sh
-mise run chart -- --chart charts/gilti --lint-only
+mise run chart -- --chart deploy/charts/gilti --lint-only
 ```
 
 For layout work, run the source watcher after starting `gilti-playground.service`:
@@ -129,10 +163,11 @@ It rebuilds the `gilti` binary and restarts the user service after changes to
 Gilti sources or manifests. Set `GILTI_DEV_SERVICE` to use a different systemd
 user unit. Browser refresh remains manual.
 
-The CI matrix builds architecture-specific native Linux artifacts before
-assembling the image; the Dockerfile does not compile source code. Linux
-packages are intentionally not produced. Gilti's release artifacts are a
-multi-platform OCI image and an OCI Helm chart.
+CI builds native AMD64, ARM64, and RISC-V 64 Linux artifacts once and uses them
+for signed Linux packages and the multi-platform image; the Dockerfile does not
+compile source code. Pushes to `main` update the `nightly` GitHub Release,
+package repositories, image, and chart. A matching `v*` tag publishes the same
+artifact version to the stable channels.
 
 ## Contributing
 

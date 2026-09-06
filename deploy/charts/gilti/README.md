@@ -48,7 +48,7 @@ and `zip`; an empty list disables archive downloads. Other archive codec and
 buffer defaults come from the typed application configuration.
 
 All typed application settings are available through the advanced `config` map
-using the snake_case keys from [`../../config/gilti.toml`](../../config/gilti.toml).
+using the snake_case keys from [`../../gilti.toml`](../../gilti.toml).
 For example, `config.lfs.max_object_bytes: 2GiB` changes the LFS object limit.
 The chart-level `web`, `http`, `ssh`, and `archive.formats` values override the
 corresponding advanced keys. Unknown application fields are rejected when the

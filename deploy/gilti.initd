@@ -1,0 +1,27 @@
+#!/sbin/openrc-run
+# shellcheck shell=sh disable=SC2034
+# SPDX-FileCopyrightText: 2026 Nikolay Govorov
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+description="Gilti daemon"
+
+command="/usr/local/bin/gilti"
+command_args="--config /etc/gilti/config.toml"
+command_user="git:git"
+
+supervisor="supervise-daemon"
+respawn_delay=30
+output_log="/var/log/gilti/out.log"
+error_log="/var/log/gilti/err.log"
+
+depend() {
+	need net
+	after firewall
+}
+
+start_pre() {
+	checkpath -d -o git:git -m 0750 /var/log/gilti
+	checkpath -d -o git:git -m 0750 /var/lib/gilti/git/repositories
+	checkpath -d -o git:git -m 0750 /run/gilti
+	/usr/libexec/gilti/prepare-authorized-keys
+}

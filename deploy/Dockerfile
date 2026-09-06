@@ -40,8 +40,8 @@ RUN apt-get update && \
 COPY --chown=root:root --chmod=0755 \
     .container/binary-${TARGETARCH}/gilti \
     /usr/local/bin/
-COPY --chown=root:root config/sshd_config /etc/ssh/sshd_config
-COPY --chown=root:root config/gilti.toml /etc/gilti/config.toml
+COPY --chown=root:root deploy/sshd_config /etc/ssh/sshd_config
+COPY --chown=root:root deploy/gilti.toml /etc/gilti/config.toml
 COPY --chown=root:root --chmod=0755 scripts/entrypoint.sh /usr/local/bin/gilti-entrypoint
 COPY --chown=root:root LICENSE README.md LICENSES/ /usr/share/doc/gilti/
 

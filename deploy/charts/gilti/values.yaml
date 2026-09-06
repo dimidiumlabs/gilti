@@ -34,7 +34,7 @@ archive:
     formats: [tar, tar.gz, tar.bz2, tar.xz, tar.zst, zip]
 
 # Advanced typed application settings. Keys use the snake_case names from
-# config/gilti.toml; chart-level web/http/ssh/archive values take precedence.
+# deploy/gilti.toml; chart-level web/http/ssh/archive values take precedence.
 config: {}
 
 persistence:

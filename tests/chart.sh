@@ -4,7 +4,7 @@
 set -eu
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-chart=$root/charts/gilti
+chart=$root/deploy/charts/gilti
 
 mise run chart -- --chart "$chart" --lint-only
 helm template gilti "$chart" >/dev/null
@@ -13,7 +13,8 @@ rendered=$(mktemp)
 invalid=$(mktemp)
 injected=$(mktemp)
 ssh_disabled=$(mktemp)
-trap 'rm -f "$rendered" "$invalid" "$injected" "$ssh_disabled"' EXIT
+metadata=$(mktemp -d)
+trap 'rm -f "$rendered" "$invalid" "$injected" "$ssh_disabled"; rm -rf "$metadata"' EXIT
 
 helm template gilti "$chart" \
     --set-string 'ssh.authorizedKeys[0]=ssh-ed25519 AAAAcharttest gilti' \
@@ -70,3 +71,9 @@ if helm template gilti "$chart" --set replicaCount=2 >"$invalid" 2>&1; then
     echo 'chart accepted unsupported replicaCount=2' >&2
     exit 1
 fi
+
+cp -R "$chart/." "$metadata/"
+sed -i 's/^appVersion:.*/appVersion: "1.2.3+metadata"/' "$metadata/Chart.yaml"
+helm template gilti "$metadata" >"$rendered"
+grep -q 'image: "ghcr.io/dimidiumlabs/gilti:1.2.3_metadata"' "$rendered"
+grep -q 'app.kubernetes.io/version: "1.2.3_metadata"' "$rendered"

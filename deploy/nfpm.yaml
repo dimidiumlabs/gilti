@@ -1,0 +1,120 @@
+# SPDX-FileCopyrightText: 2026 Nikolay Govorov
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# yaml-language-server: $schema=https://nfpm.goreleaser.com/schema.json
+# vim: set ts=2 sw=2 tw=0 fo=cnqoj
+
+name: gilti
+arch: ${ARCH}
+version: ${VERSION}
+license: AGPL-3.0-or-later
+platform: linux
+# Keep package payloads reproducible across retries of the same release.
+mtime: 1970-01-01T00:00:00Z
+maintainer: Nikolay Govorov <me@govorov.online>
+description: Small, fast, independent Git server
+depends:
+  - git
+  - openssh-server
+
+contents:
+  - src: ./LICENSE
+    dst: /usr/share/doc/gilti/LICENSE
+  - src: ./LICENSES/*
+    dst: /usr/share/doc/gilti/LICENSES/
+  - src: ./README.md
+    dst: /usr/share/doc/gilti/README.md
+
+  - src: target/release/gilti
+    dst: /usr/local/bin/gilti
+    file_info:
+      mode: 0755
+
+  - src: deploy/gilti.toml
+    dst: /etc/gilti/config.toml
+    type: config|noreplace
+    file_info:
+      mode: 0640
+      owner: root
+      group: git
+
+  # The package integrates with the host OpenSSH daemon through the git
+  # account's authorized_keys file. It never replaces the host sshd_config.
+  - src: deploy/authorized_keys
+    dst: /etc/gilti/authorized_keys
+    type: config|noreplace
+    file_info:
+      mode: 0640
+      owner: root
+      group: git
+  - src: deploy/scripts/prepare-authorized-keys.sh
+    dst: /usr/libexec/gilti/prepare-authorized-keys
+    file_info:
+      mode: 0755
+      owner: root
+      group: root
+
+  - dst: /var/lib/gilti
+    type: dir
+    file_info:
+      mode: 0755
+      owner: root
+      group: root
+  - dst: /var/lib/gilti/git
+    type: dir
+    file_info:
+      mode: 0750
+      owner: root
+      group: git
+  - dst: /var/lib/gilti/git/.ssh
+    type: dir
+    file_info:
+      mode: 0750
+      owner: root
+      group: git
+  - dst: /var/lib/gilti/git/repositories
+    type: dir
+    file_info:
+      mode: 0750
+      owner: git
+      group: git
+
+  - src: deploy/gilti.service
+    dst: /usr/lib/systemd/system/gilti.service
+    packager: deb
+    file_info:
+      mode: 0644
+  - src: deploy/gilti.service
+    dst: /usr/lib/systemd/system/gilti.service
+    packager: rpm
+    file_info:
+      mode: 0644
+  - src: deploy/gilti.initd
+    dst: /etc/init.d/gilti
+    packager: apk
+    file_info:
+      mode: 0755
+
+scripts:
+  preinstall: deploy/scripts/preinstall.sh
+  postinstall: deploy/scripts/postinstall.sh
+  preremove: deploy/scripts/preremove.sh
+
+deb:
+  signature:
+    method: debsign
+    key_id: ${GPG_KEY_ID}
+    key_file: ${SIGNING_PRIVATE_KEY}
+
+rpm:
+  group: System Environment/Daemons
+  signature:
+    key_id: ${GPG_KEY_ID}
+    key_file: ${SIGNING_PRIVATE_KEY}
+
+apk:
+  signature:
+    key_file: ${APK_SIGNING_KEY}
+    # nFPM appends ".rsa.pub". Keep the generation in the basename so clients
+    # can retain historical package keys during signing-key rotation.
+    key_name: packages.${PACKAGE_KEY_VERSION}

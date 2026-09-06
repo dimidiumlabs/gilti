@@ -784,7 +784,7 @@ mod tests {
 
     #[test]
     fn loads_distributed_toml_configuration() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../config/gilti.toml");
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../deploy/gilti.toml");
         Config::load(&path).unwrap();
     }
 

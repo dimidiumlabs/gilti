@@ -4,5 +4,7 @@
 .git
 .github
 .gilti-state
+.container/repro-bin
+.container/rpm-config
 dist
 target
