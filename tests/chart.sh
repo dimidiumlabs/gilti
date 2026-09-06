@@ -13,8 +13,9 @@ rendered=$(mktemp)
 invalid=$(mktemp)
 injected=$(mktemp)
 ssh_disabled=$(mktemp)
+customized=$(mktemp)
 metadata=$(mktemp -d)
-trap 'rm -f "$rendered" "$invalid" "$injected" "$ssh_disabled"; rm -rf "$metadata"' EXIT
+trap 'rm -f "$rendered" "$invalid" "$injected" "$ssh_disabled" "$customized"; rm -rf "$metadata"' EXIT
 
 helm template gilti "$chart" \
     --set-string 'ssh.authorizedKeys[0]=ssh-ed25519 AAAAcharttest gilti' \
@@ -39,6 +40,22 @@ grep -Fq '"ssh": true' "$rendered"
 grep -Fq '"formats": [' "$rendered"
 grep -Fq '"tar.zst"' "$rendered"
 grep -Fq '"max_object_bytes": "2GiB"' "$rendered"
+
+cat >"$customized" <<'EOF'
+serviceAccountName: gilti-runtime
+extraVolumes:
+  - name: workload-identity
+    secret:
+      secretName: workload-identity
+extraVolumeMounts:
+  - name: workload-identity
+    mountPath: /var/run/workload-identity
+    readOnly: true
+EOF
+helm template gilti "$chart" --values "$customized" >"$rendered"
+grep -q 'serviceAccountName: "gilti-runtime"' "$rendered"
+grep -q 'secretName: workload-identity' "$rendered"
+grep -q 'mountPath: /var/run/workload-identity' "$rendered"
 
 helm template gilti "$chart" --set ssh.enabled=false >"$ssh_disabled"
 grep -Fq '"ssh": false' "$ssh_disabled"

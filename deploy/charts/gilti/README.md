@@ -104,3 +104,8 @@ intentionally keeps a root master so it can enter the `git` account (UID/GID
 10000). The chart drops all capabilities and restores only `CHOWN`,
 `DAC_OVERRIDE`, `FOWNER`, `SETGID`, `SETUID`, and `SYS_CHROOT`. The root
 filesystem is read-only; state, `/run`, and `/tmp` are explicit writable mounts.
+
+`serviceAccountName` selects an existing ServiceAccount while the API token
+mount remains disabled. `extraVolumes` and `extraVolumeMounts` append arbitrary
+Kubernetes volumes and Gilti container mounts without making the chart own the
+referenced external resources.

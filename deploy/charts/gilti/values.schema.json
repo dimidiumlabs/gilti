@@ -3,6 +3,15 @@
     "type": "object",
     "properties": {
         "replicaCount": { "const": 1 },
+        "serviceAccountName": { "type": "string" },
+        "extraVolumes": {
+            "type": "array",
+            "items": { "type": "object" }
+        },
+        "extraVolumeMounts": {
+            "type": "array",
+            "items": { "type": "object" }
+        },
         "image": {
             "type": "object",
             "required": ["repository", "tag", "digest", "pullPolicy"],
