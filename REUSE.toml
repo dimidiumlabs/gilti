@@ -5,32 +5,20 @@ version = 1
 
 [[annotations]]
 path = [
-  "deploy/charts/gilti/templates/*",
-  "deploy/charts/gilti/values.schema.json",
-  "Cargo.lock",
-  "mise.lock",
+    "deploy/charts/gilti/templates/*",
+    "crates/gilti/src/assets/*",
+    "Cargo.lock",
+    "mise.lock",
 ]
 SPDX-FileCopyrightText = "2026 Nikolay Govorov"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 [[annotations]]
-path = [
-  "README.md",
-  "deploy/charts/gilti/README.md",
-]
+path = ["README.md"]
 SPDX-FileCopyrightText = "2026 Nikolay Govorov"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = [
-  "CLA.md",
-]
+path = ["CLA.md"]
 SPDX-FileCopyrightText = "2026 Nikolay Govorov"
 SPDX-License-Identifier = "CC-BY-3.0"
-
-[[annotations]]
-path = [
-  "crates/gilti/src/assets/*",
-]
-SPDX-FileCopyrightText = "2026 Nikolay Govorov"
-SPDX-License-Identifier = "AGPL-3.0-or-later"

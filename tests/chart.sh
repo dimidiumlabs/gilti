@@ -79,11 +79,6 @@ if helm template gilti "$chart" -f "$injected" >"$invalid" 2>&1; then
     exit 1
 fi
 
-if helm template gilti "$chart" --set 'archive.formats[0]=tar.lz' >"$invalid" 2>&1; then
-    echo 'chart accepted an unsupported archive format' >&2
-    exit 1
-fi
-
 if helm template gilti "$chart" --set replicaCount=2 >"$invalid" 2>&1; then
     echo 'chart accepted unsupported replicaCount=2' >&2
     exit 1

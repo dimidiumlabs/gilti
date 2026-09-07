@@ -42,7 +42,7 @@ COPY --chown=root:root --chmod=0755 \
     /usr/local/bin/
 COPY --chown=root:root deploy/sshd_config /etc/ssh/sshd_config
 COPY --chown=root:root deploy/gilti.toml /etc/gilti/config.toml
-COPY --chown=root:root --chmod=0755 scripts/entrypoint.sh /usr/local/bin/gilti-entrypoint
+COPY --chown=root:root --chmod=0755 deploy/entrypoint.sh /usr/local/bin/gilti-entrypoint
 COPY --chown=root:root LICENSE README.md LICENSES/ /usr/share/doc/gilti/
 
 RUN /usr/local/bin/gilti --config /etc/gilti/config.toml --check && \
