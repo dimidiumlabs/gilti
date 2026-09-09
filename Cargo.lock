@@ -239,9 +239,6 @@ name = "bytesize"
 version = "2.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7354288c522e7e980fafd2075d63d1285794c3a6a16cdd492f189ea406e5f18b"
-dependencies = [
- "serde_core",
-]
 
 [[package]]
 name = "bzip2"
@@ -455,9 +452,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "dimidiumlabs-config"
+version = "0.1.0"
+source = "git+https://git.dimidiumlabs.io/platform.git?rev=024596fdce489827a66da779ec28a714b22a6658#024596fdce489827a66da779ec28a714b22a6658"
+dependencies = [
+ "bytesize",
+ "garde",
+ "humantime",
+ "serde",
+ "serde_json",
+ "serde_yaml_ng",
+ "tokio",
+ "toml",
+]
+
+[[package]]
 name = "dimidiumlabs-server"
 version = "0.1.0"
-source = "git+https://git.dimidiumlabs.io/platform.git?rev=d6639bb2f831afedfa0b55faf5869311b04d9d74#d6639bb2f831afedfa0b55faf5869311b04d9d74"
+source = "git+https://git.dimidiumlabs.io/platform.git?rev=024596fdce489827a66da779ec28a714b22a6658#024596fdce489827a66da779ec28a714b22a6658"
 dependencies = [
  "arc-swap",
  "axum",
@@ -480,7 +492,7 @@ dependencies = [
 [[package]]
 name = "dimidiumlabs-ui"
 version = "0.1.0"
-source = "git+https://git.dimidiumlabs.io/platform.git?rev=d6639bb2f831afedfa0b55faf5869311b04d9d74#d6639bb2f831afedfa0b55faf5869311b04d9d74"
+source = "git+https://git.dimidiumlabs.io/platform.git?rev=024596fdce489827a66da779ec28a714b22a6658#024596fdce489827a66da779ec28a714b22a6658"
 dependencies = [
  "dimidiumlabs-ui-build",
  "maud",
@@ -489,7 +501,7 @@ dependencies = [
 [[package]]
 name = "dimidiumlabs-ui-build"
 version = "0.1.0"
-source = "git+https://git.dimidiumlabs.io/platform.git?rev=d6639bb2f831afedfa0b55faf5869311b04d9d74#d6639bb2f831afedfa0b55faf5869311b04d9d74"
+source = "git+https://git.dimidiumlabs.io/platform.git?rev=024596fdce489827a66da779ec28a714b22a6658#024596fdce489827a66da779ec28a714b22a6658"
 dependencies = [
  "base64 0.22.1",
  "brotli",
@@ -751,14 +763,13 @@ name = "gilti"
 version = "0.1.0"
 dependencies = [
  "axum",
- "bytesize",
+ "dimidiumlabs-config",
  "dimidiumlabs-server",
  "dimidiumlabs-ui",
  "dimidiumlabs-ui-build",
  "futures-util",
  "garde",
  "gilti-git",
- "humantime-serde",
  "hyper-util",
  "ipnet",
  "libc",
@@ -767,10 +778,8 @@ dependencies = [
  "pulldown-cmark",
  "serde",
  "serde_json",
- "serde_yaml_ng",
  "tokio",
  "tokio-util",
- "toml",
  "tower",
 ]
 
@@ -925,16 +934,6 @@ name = "humantime"
 version = "2.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "15cdd26707701c53297e2fa6afb323d55fbc1d0810c3aec078ae3ef0424c3c15"
-
-[[package]]
-name = "humantime-serde"
-version = "1.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57a3db5ea5923d99402c94e9feb261dc5ee9b4efa158b0315f788cf549cc200c"
-dependencies = [
- "humantime",
- "serde",
-]
 
 [[package]]
 name = "hyper"

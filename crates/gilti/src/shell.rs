@@ -81,8 +81,7 @@ fn run(check: bool, config: &Config) -> Result<(), String> {
         return Err("newlines are not allowed in SSH_ORIGINAL_COMMAND".to_owned());
     }
 
-    let max_repository_name_bytes = usize::try_from(config.git.max_repository_name_bytes.as_u64())
-        .expect("maximum repository name length fits usize");
+    let max_repository_name_bytes = config.git.max_repository_name_bytes.get();
     let (service, repository) = parse_command(&command, max_repository_name_bytes)?;
     eprintln!("gilti shell: {service:?} {repository} from {remote}");
     let root = config.git_storage.repositories.as_path();
@@ -230,8 +229,8 @@ fn git_command(
         .env("HOME", git_home)
         .env("USER", "git")
         .env("LOGNAME", "git")
-        .env("PATH", &git.executable_path)
-        .env("GIT_CONFIG_GLOBAL", &git.global_config)
+        .env("PATH", git.executable_path.as_str())
+        .env("GIT_CONFIG_GLOBAL", git.global_config.as_path())
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_TERMINAL_PROMPT", "0");
     command

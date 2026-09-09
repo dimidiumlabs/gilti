@@ -14,8 +14,7 @@ pub async fn serve(
             .expect("static response is valid");
     }
     let repositories = std::sync::Arc::clone(&context.repositories);
-    let binary_detection_bytes = usize::try_from(context.browser.binary_detection_bytes.as_u64())
-        .expect("binary detection limit fits usize");
+    let binary_detection_bytes = context.browser.binary_detection_bytes.get();
     let model = tokio::task::spawn_blocking(move || {
         gilti_git::object::RawObject::load(
             repositories.as_path(),

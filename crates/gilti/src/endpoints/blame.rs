@@ -10,8 +10,7 @@ pub async fn serve(
         return super::method_not_allowed();
     }
     let repositories = std::sync::Arc::clone(&context.repositories);
-    let binary_detection_bytes = usize::try_from(context.browser.binary_detection_bytes.as_u64())
-        .expect("binary detection limit fits usize");
+    let binary_detection_bytes = context.browser.binary_detection_bytes.get();
     let abbreviated_oid_chars = context.browser.abbreviated_oid_chars;
     let model = tokio::task::spawn_blocking(move || {
         gilti_git::blame::Blame::load(

@@ -1,7 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use garde::Validate as _;
+use std::num::NonZeroUsize;
+
+use dimidiumlabs_config::{
+    NonEmptyPath, NonEmptySet, NonEmptyString, NonZeroByteSize, NonZeroDuration, Set, U16ByteSize,
+    U32ByteSize, UsizeByteSize,
+};
 use serde::Deserialize;
 
 /// Public name and description rendered by the repository browser.
@@ -51,38 +56,36 @@ pub(crate) struct ConfigServer {
     pub hostnames: Vec<axum::http::uri::Authority>,
 
     /// Maximum time allowed for reading HTTP request headers.
-    #[serde(with = "humantime_serde")]
-    #[garde(custom(nonzero_duration))]
-    pub header_read_timeout: std::time::Duration,
+    #[garde(dive)]
+    pub header_read_timeout: NonZeroDuration,
 
     /// Maximum amount of memory used by an HTTP/1 connection buffer.
-    #[garde(custom(nonzero_byte_size), custom(byte_size_fits_usize))]
-    pub http1_max_buffer_bytes: bytesize::ByteSize,
+    #[garde(dive)]
+    pub http1_max_buffer_bytes: UsizeByteSize<{ 8 * 1024 }>,
 
     /// Maximum number of concurrent streams accepted by one HTTP/2 connection.
     #[garde(range(min = 1))]
     pub http2_max_concurrent_streams: u32,
 
     /// Maximum HTTP/2 header-list size.
-    #[garde(custom(nonzero_byte_size), custom(byte_size_fits_u32))]
-    pub http2_max_header_list_bytes: bytesize::ByteSize,
+    #[garde(dive)]
+    pub http2_max_header_list_bytes: U32ByteSize<1>,
 
     /// Maximum idle period while receiving a request body.
-    #[serde(with = "humantime_serde")]
-    #[garde(custom(nonzero_duration))]
-    pub request_body_idle_timeout: std::time::Duration,
+    #[garde(dive)]
+    pub request_body_idle_timeout: NonZeroDuration,
 
     /// Maximum accepted HTTP request-body size.
-    #[garde(custom(nonzero_byte_size), custom(byte_size_fits_usize))]
-    pub request_body_max_bytes: bytesize::ByteSize,
+    #[garde(dive)]
+    pub request_body_max_bytes: UsizeByteSize<1>,
 
     /// Reverse-proxy networks allowed to provide `X-Forwarded-For`.
     #[garde(skip)]
     pub trusted_proxies: Vec<ipnet::IpNet>,
 
     /// Smallest dynamic response eligible for compression.
-    #[garde(custom(nonzero_byte_size), custom(byte_size_fits_u16))]
-    pub compression_min_bytes: bytesize::ByteSize,
+    #[garde(dive)]
+    pub compression_min_bytes: U16ByteSize<1>,
 
     /// Compression quality passed to the HTTP compression backend.
     #[garde(range(min = 0, max = 22))]
@@ -97,31 +100,28 @@ pub(crate) struct ConfigServer {
     pub max_queued_requests: usize,
 
     /// Maximum time a request may wait for admission.
-    #[serde(with = "humantime_serde")]
-    #[garde(custom(nonzero_duration))]
-    pub admission_wait: std::time::Duration,
+    #[garde(dive)]
+    pub admission_wait: NonZeroDuration,
 
     /// Maximum graceful-shutdown period.
-    #[serde(with = "humantime_serde")]
-    #[garde(custom(nonzero_duration))]
-    pub shutdown_timeout: std::time::Duration,
+    #[garde(dive)]
+    pub shutdown_timeout: NonZeroDuration,
 }
 
 impl ConfigServer {
     const DEFAULT_ADDR: &str = "0.0.0.0:8080";
-    const DEFAULT_HEADER_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
-    const DEFAULT_HTTP1_MAX_BUFFER_BYTES: bytesize::ByteSize = bytesize::ByteSize::kib(32);
+    const DEFAULT_HEADER_READ_TIMEOUT: NonZeroDuration = NonZeroDuration::from_secs(10);
+    const DEFAULT_HTTP1_MAX_BUFFER_BYTES: UsizeByteSize<{ 8 * 1024 }> = UsizeByteSize::kib(32);
     const DEFAULT_HTTP2_MAX_CONCURRENT_STREAMS: u32 = 64;
-    const DEFAULT_HTTP2_MAX_HEADER_LIST_BYTES: bytesize::ByteSize = bytesize::ByteSize::kib(16);
-    const DEFAULT_REQUEST_BODY_IDLE_TIMEOUT: std::time::Duration =
-        std::time::Duration::from_secs(60);
-    const DEFAULT_REQUEST_BODY_MAX_BYTES: bytesize::ByteSize = bytesize::ByteSize::gib(1);
-    const DEFAULT_COMPRESSION_MIN_BYTES: bytesize::ByteSize = bytesize::ByteSize::b(128);
+    const DEFAULT_HTTP2_MAX_HEADER_LIST_BYTES: U32ByteSize<1> = U32ByteSize::kib(16);
+    const DEFAULT_REQUEST_BODY_IDLE_TIMEOUT: NonZeroDuration = NonZeroDuration::from_secs(60);
+    const DEFAULT_REQUEST_BODY_MAX_BYTES: UsizeByteSize<1> = UsizeByteSize::gib(1);
+    const DEFAULT_COMPRESSION_MIN_BYTES: U16ByteSize<1> = U16ByteSize::b(128);
     const DEFAULT_COMPRESSION_LEVEL: u8 = 5;
     const DEFAULT_MAX_CONCURRENT_REQUESTS: usize = 64;
     const DEFAULT_MAX_QUEUED_REQUESTS: usize = 128;
-    const DEFAULT_ADMISSION_WAIT: std::time::Duration = std::time::Duration::from_secs(1);
-    const DEFAULT_SHUTDOWN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(25);
+    const DEFAULT_ADMISSION_WAIT: NonZeroDuration = NonZeroDuration::from_secs(1);
+    const DEFAULT_SHUTDOWN_TIMEOUT: NonZeroDuration = NonZeroDuration::from_secs(25);
 }
 
 impl Default for ConfigServer {
@@ -151,12 +151,12 @@ impl Default for ConfigServer {
 #[garde(custom(valid_git_storage))]
 pub(crate) struct ConfigGitStorage {
     /// Home directory used by Git subprocesses.
-    #[garde(custom(absolute_normal_path))]
-    pub home: std::path::PathBuf,
+    #[garde(dive, custom(absolute_normal_path))]
+    pub home: NonEmptyPath,
 
     /// Root directory containing bare repositories.
-    #[garde(custom(absolute_normal_path))]
-    pub repositories: std::path::PathBuf,
+    #[garde(dive, custom(absolute_normal_path))]
+    pub repositories: NonEmptyPath,
 }
 
 impl ConfigGitStorage {
@@ -166,8 +166,8 @@ impl ConfigGitStorage {
 
 impl Default for ConfigGitStorage {
     fn default() -> Self {
-        let home = std::path::PathBuf::from(Self::DEFAULT_HOME);
-        let repositories = home.join(Self::DEFAULT_REPOSITORIES_DIRECTORY);
+        let home = NonEmptyPath::from(Self::DEFAULT_HOME);
+        let repositories = home.join(Self::DEFAULT_REPOSITORIES_DIRECTORY).into();
         Self { home, repositories }
     }
 }
@@ -175,8 +175,8 @@ impl Default for ConfigGitStorage {
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct ConfigGitStorageRepresentation {
-    home: std::path::PathBuf,
-    repositories: Option<std::path::PathBuf>,
+    home: NonEmptyPath,
+    repositories: Option<NonEmptyPath>,
 }
 
 impl Default for ConfigGitStorageRepresentation {
@@ -198,6 +198,7 @@ impl<'de> Deserialize<'de> for ConfigGitStorage {
             representation
                 .home
                 .join(Self::DEFAULT_REPOSITORIES_DIRECTORY)
+                .into()
         });
         Ok(Self {
             home: representation.home,
@@ -211,40 +212,40 @@ impl<'de> Deserialize<'de> for ConfigGitStorage {
 #[serde(default, deny_unknown_fields)]
 pub(crate) struct ConfigGit {
     /// Git executable used by repository readers and repository creation.
-    #[garde(custom(absolute_normal_path))]
-    pub executable: std::path::PathBuf,
+    #[garde(dive, custom(absolute_normal_path))]
+    pub executable: NonEmptyPath,
 
     /// Candidate locations for Git's smart-HTTP CGI backend.
-    #[garde(custom(nonempty_paths))]
-    pub http_backends: Vec<std::path::PathBuf>,
+    #[garde(dive, custom(absolute_normal_paths))]
+    pub http_backends: NonEmptySet<NonEmptyPath>,
 
     /// Git receive-pack executable allowed by the restricted shell.
-    #[garde(custom(absolute_normal_path))]
-    pub receive_pack: std::path::PathBuf,
+    #[garde(dive, custom(absolute_normal_path))]
+    pub receive_pack: NonEmptyPath,
 
     /// Git upload-archive executable allowed by the restricted shell.
-    #[garde(custom(absolute_normal_path))]
-    pub upload_archive: std::path::PathBuf,
+    #[garde(dive, custom(absolute_normal_path))]
+    pub upload_archive: NonEmptyPath,
 
     /// Git upload-pack executable allowed by the restricted shell.
-    #[garde(custom(absolute_normal_path))]
-    pub upload_pack: std::path::PathBuf,
+    #[garde(dive, custom(absolute_normal_path))]
+    pub upload_pack: NonEmptyPath,
 
     /// Search path exposed to Git subprocesses.
-    #[garde(custom(single_line), custom(nonempty_string))]
-    pub executable_path: String,
+    #[garde(dive, custom(single_line))]
+    pub executable_path: NonEmptyString,
 
     /// Git configuration file used in place of a user-controlled global config.
-    #[garde(custom(absolute_normal_path))]
-    pub global_config: std::path::PathBuf,
+    #[garde(dive, custom(absolute_normal_path))]
+    pub global_config: NonEmptyPath,
 
     /// Maximum UTF-8 byte length accepted for a repository name over SSH.
-    #[garde(custom(nonzero_byte_size), custom(byte_size_fits_usize))]
-    pub max_repository_name_bytes: bytesize::ByteSize,
+    #[garde(dive)]
+    pub max_repository_name_bytes: UsizeByteSize<1>,
 
     /// Maximum response-header size accepted from the smart-HTTP CGI backend.
-    #[garde(custom(nonzero_byte_size), custom(byte_size_fits_usize))]
-    pub http_response_header_max_bytes: bytesize::ByteSize,
+    #[garde(dive)]
+    pub http_response_header_max_bytes: UsizeByteSize<1>,
 }
 
 impl ConfigGit {
@@ -258,8 +259,8 @@ impl ConfigGit {
     const DEFAULT_UPLOAD_PACK: &str = "/usr/bin/git-upload-pack";
     const DEFAULT_EXECUTABLE_PATH: &str = "/usr/bin:/bin";
     const DEFAULT_GLOBAL_CONFIG: &str = "/dev/null";
-    const DEFAULT_MAX_REPOSITORY_NAME_BYTES: bytesize::ByteSize = bytesize::ByteSize::kib(1);
-    const DEFAULT_HTTP_RESPONSE_HEADER_MAX_BYTES: bytesize::ByteSize = bytesize::ByteSize::kib(64);
+    const DEFAULT_MAX_REPOSITORY_NAME_BYTES: UsizeByteSize<1> = UsizeByteSize::kib(1);
+    const DEFAULT_HTTP_RESPONSE_HEADER_MAX_BYTES: UsizeByteSize<1> = UsizeByteSize::kib(64);
 }
 
 impl Default for ConfigGit {
@@ -268,12 +269,13 @@ impl Default for ConfigGit {
             executable: Self::DEFAULT_EXECUTABLE.into(),
             http_backends: Self::DEFAULT_HTTP_BACKENDS
                 .into_iter()
-                .map(std::path::PathBuf::from)
-                .collect(),
+                .map(NonEmptyPath::from)
+                .collect::<Vec<_>>()
+                .into(),
             receive_pack: Self::DEFAULT_RECEIVE_PACK.into(),
             upload_archive: Self::DEFAULT_UPLOAD_ARCHIVE.into(),
             upload_pack: Self::DEFAULT_UPLOAD_PACK.into(),
-            executable_path: Self::DEFAULT_EXECUTABLE_PATH.to_owned(),
+            executable_path: Self::DEFAULT_EXECUTABLE_PATH.into(),
             global_config: Self::DEFAULT_GLOBAL_CONFIG.into(),
             max_repository_name_bytes: Self::DEFAULT_MAX_REPOSITORY_NAME_BYTES,
             http_response_header_max_bytes: Self::DEFAULT_HTTP_RESPONSE_HEADER_MAX_BYTES,
@@ -286,22 +288,22 @@ impl Default for ConfigGit {
 #[serde(default, deny_unknown_fields)]
 pub(crate) struct ConfigLfs {
     /// Maximum accepted LFS object size.
-    #[garde(custom(nonzero_byte_size))]
-    pub max_object_bytes: bytesize::ByteSize,
+    #[garde(dive)]
+    pub max_object_bytes: NonZeroByteSize,
 
     /// Maximum LFS batch API request size.
-    #[garde(custom(nonzero_byte_size), custom(byte_size_fits_usize))]
-    pub batch_request_max_bytes: bytesize::ByteSize,
+    #[garde(dive)]
+    pub batch_request_max_bytes: UsizeByteSize<1>,
 
     /// Maximum LFS verification request size.
-    #[garde(custom(nonzero_byte_size), custom(byte_size_fits_usize))]
-    pub verify_request_max_bytes: bytesize::ByteSize,
+    #[garde(dive)]
+    pub verify_request_max_bytes: UsizeByteSize<1>,
 }
 
 impl ConfigLfs {
-    const DEFAULT_MAX_OBJECT_BYTES: bytesize::ByteSize = bytesize::ByteSize::gib(1);
-    const DEFAULT_BATCH_REQUEST_MAX_BYTES: bytesize::ByteSize = bytesize::ByteSize::mib(1);
-    const DEFAULT_VERIFY_REQUEST_MAX_BYTES: bytesize::ByteSize = bytesize::ByteSize::kib(64);
+    const DEFAULT_MAX_OBJECT_BYTES: NonZeroByteSize = NonZeroByteSize::gib(1);
+    const DEFAULT_BATCH_REQUEST_MAX_BYTES: UsizeByteSize<1> = UsizeByteSize::mib(1);
+    const DEFAULT_VERIFY_REQUEST_MAX_BYTES: UsizeByteSize<1> = UsizeByteSize::kib(64);
 }
 
 impl Default for ConfigLfs {
@@ -347,11 +349,11 @@ pub(crate) struct ConfigBrowser {
     #[garde(range(min = 1))]
     pub stats_default_authors: usize,
     /// Author-count choices rendered by the statistics page.
-    #[garde(custom(nonzero_unique_values))]
-    pub stats_author_options: Vec<usize>,
+    #[garde(dive)]
+    pub stats_author_options: NonEmptySet<NonZeroUsize>,
     /// Prefix inspected for a NUL byte when classifying a blob as binary.
-    #[garde(custom(nonzero_byte_size), custom(byte_size_fits_usize))]
-    pub binary_detection_bytes: bytesize::ByteSize,
+    #[garde(dive)]
+    pub binary_detection_bytes: UsizeByteSize<1>,
     /// Characters shown in abbreviated object identifiers.
     #[garde(range(min = 1))]
     pub abbreviated_oid_chars: usize,
@@ -368,7 +370,7 @@ impl ConfigBrowser {
     const DEFAULT_DIFF_MAX_CONTEXT: u32 = 40;
     const DEFAULT_STATS_AUTHORS: usize = 10;
     const DEFAULT_STATS_AUTHOR_OPTIONS: [usize; 4] = [10, 25, 50, 100];
-    const DEFAULT_BINARY_DETECTION_BYTES: bytesize::ByteSize = bytesize::ByteSize::b(8_000);
+    const DEFAULT_BINARY_DETECTION_BYTES: UsizeByteSize<1> = UsizeByteSize::b(8_000);
     const DEFAULT_ABBREVIATED_OID_CHARS: usize = 7;
 }
 
@@ -384,7 +386,9 @@ impl Default for ConfigBrowser {
             diff_default_context: Self::DEFAULT_DIFF_CONTEXT,
             diff_max_context: Self::DEFAULT_DIFF_MAX_CONTEXT,
             stats_default_authors: Self::DEFAULT_STATS_AUTHORS,
-            stats_author_options: Self::DEFAULT_STATS_AUTHOR_OPTIONS.to_vec(),
+            stats_author_options: Self::DEFAULT_STATS_AUTHOR_OPTIONS
+                .map(|value| NonZeroUsize::new(value).expect("default author option is non-zero"))
+                .into(),
             binary_detection_bytes: Self::DEFAULT_BINARY_DETECTION_BYTES,
             abbreviated_oid_chars: Self::DEFAULT_ABBREVIATED_OID_CHARS,
         }
@@ -424,12 +428,12 @@ impl Default for ConfigAccess {
 pub(crate) struct ConfigArchive {
     /// Archive formats exposed by the browser and download endpoints.
     #[serde(deserialize_with = "deserialize_archive_formats")]
-    #[garde(custom(unique_archive_formats))]
-    pub formats: Vec<gilti_git::archive::Format>,
+    #[garde(dive)]
+    pub formats: Set<gilti_git::archive::Format>,
 
     /// Streaming buffer used while producing archives.
-    #[garde(custom(nonzero_byte_size), custom(byte_size_fits_usize))]
-    pub stream_buffer_bytes: bytesize::ByteSize,
+    #[garde(dive)]
+    pub stream_buffer_bytes: UsizeByteSize<1>,
 
     /// Gzip compression level.
     #[garde(range(min = 1, max = 9))]
@@ -454,7 +458,7 @@ impl ConfigArchive {
         gilti_git::archive::Format::TarZstd,
         gilti_git::archive::Format::Zip,
     ];
-    const DEFAULT_STREAM_BUFFER_BYTES: bytesize::ByteSize = bytesize::ByteSize::kib(64);
+    const DEFAULT_STREAM_BUFFER_BYTES: UsizeByteSize<1> = UsizeByteSize::kib(64);
     const DEFAULT_GZIP_LEVEL: u8 = 6;
     const DEFAULT_BZIP2_LEVEL: u8 = 9;
     const DEFAULT_XZ_LEVEL: u8 = 6;
@@ -464,7 +468,7 @@ impl ConfigArchive {
 impl Default for ConfigArchive {
     fn default() -> Self {
         Self {
-            formats: Self::DEFAULT_FORMATS.to_vec(),
+            formats: Self::DEFAULT_FORMATS.into(),
             stream_buffer_bytes: Self::DEFAULT_STREAM_BUFFER_BYTES,
             gzip_level: Self::DEFAULT_GZIP_LEVEL,
             bzip2_level: Self::DEFAULT_BZIP2_LEVEL,
@@ -511,42 +515,9 @@ pub(crate) struct Config {
     pub archive: ConfigArchive,
 }
 
-impl Config {
-    /// Loads and validates a JSON, TOML, or YAML configuration file.
-    pub fn load(path: &std::path::Path) -> std::io::Result<Self> {
-        let source = std::fs::read_to_string(path).map_err(|error| {
-            std::io::Error::new(
-                error.kind(),
-                format!("cannot read configuration {}: {error}", path.display()),
-            )
-        })?;
-        Self::parse(path, &source)
-    }
-
-    fn parse(path: &std::path::Path, source: &str) -> std::io::Result<Self> {
-        let extension = path
-            .extension()
-            .and_then(std::ffi::OsStr::to_str)
-            .map(str::to_ascii_lowercase)
-            .ok_or_else(|| unsupported_format(path))?;
-        let config: Self = match extension.as_str() {
-            "json" => serde_json::from_str(source).map_err(|error| parse_error(path, error))?,
-            "toml" => toml::from_str(source).map_err(|error| parse_error(path, error))?,
-            "yaml" | "yml" => {
-                serde_yaml_ng::from_str(source).map_err(|error| parse_error(path, error))?
-            }
-            _ => return Err(unsupported_format(path)),
-        };
-        config
-            .validate()
-            .map_err(|error| invalid(format!("configuration validation failed: {error}")))?;
-        Ok(config)
-    }
-}
-
 fn deserialize_archive_formats<'de, D>(
     deserializer: D,
-) -> Result<Vec<gilti_git::archive::Format>, D::Error>
+) -> Result<Set<gilti_git::archive::Format>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -557,7 +528,8 @@ where
                 serde::de::Error::custom(format!("unsupported archive format '{format}'"))
             })
         })
-        .collect()
+        .collect::<Result<Vec<_>, _>>()
+        .map(Set::from)
 }
 
 fn deserialize_authorities<'de, D>(
@@ -576,39 +548,14 @@ where
         .collect()
 }
 
-fn nonempty_paths(value: &[std::path::PathBuf], context: &()) -> Result<(), garde::Error> {
-    if value.is_empty() {
-        return Err(garde::Error::new("must contain at least one path"));
-    }
+fn absolute_normal_paths(
+    value: &NonEmptySet<NonEmptyPath>,
+    context: &(),
+) -> Result<(), garde::Error> {
     for path in value {
         absolute_normal_path(path, context)?;
     }
     Ok(())
-}
-
-fn nonempty_string(value: &str, _context: &()) -> Result<(), garde::Error> {
-    if value.is_empty() {
-        Err(garde::Error::new("must not be empty"))
-    } else {
-        Ok(())
-    }
-}
-
-fn nonzero_unique_values(value: &[usize], _context: &()) -> Result<(), garde::Error> {
-    if value.is_empty() || value.contains(&0) {
-        return Err(garde::Error::new(
-            "must contain at least one non-zero value",
-        ));
-    }
-    let unique = value
-        .iter()
-        .copied()
-        .collect::<std::collections::HashSet<_>>();
-    if unique.len() == value.len() {
-        Ok(())
-    } else {
-        Err(garde::Error::new("must not contain duplicate values"))
-    }
 }
 
 fn valid_browser(value: &ConfigBrowser, _context: &()) -> Result<(), garde::Error> {
@@ -619,28 +566,13 @@ fn valid_browser(value: &ConfigBrowser, _context: &()) -> Result<(), garde::Erro
     }
     if !value
         .stats_author_options
-        .contains(&value.stats_default_authors)
+        .contains(&NonZeroUsize::new(value.stats_default_authors).expect("validated minimum"))
     {
         return Err(garde::Error::new(
             "stats_author_options must contain stats_default_authors",
         ));
     }
     Ok(())
-}
-
-fn unique_archive_formats(
-    value: &[gilti_git::archive::Format],
-    _context: &(),
-) -> Result<(), garde::Error> {
-    let unique = value
-        .iter()
-        .copied()
-        .collect::<std::collections::HashSet<_>>();
-    if unique.len() == value.len() {
-        Ok(())
-    } else {
-        Err(garde::Error::new("must not contain duplicate formats"))
-    }
 }
 
 fn single_line(value: &str, _context: &()) -> Result<(), garde::Error> {
@@ -651,41 +583,8 @@ fn single_line(value: &str, _context: &()) -> Result<(), garde::Error> {
     }
 }
 
-fn nonzero_duration(value: &std::time::Duration, _context: &()) -> Result<(), garde::Error> {
-    if value.is_zero() {
-        Err(garde::Error::new("must be greater than zero"))
-    } else {
-        Ok(())
-    }
-}
-
-fn nonzero_byte_size(value: &bytesize::ByteSize, _context: &()) -> Result<(), garde::Error> {
-    if value.as_u64() == 0 {
-        Err(garde::Error::new("must be greater than zero"))
-    } else {
-        Ok(())
-    }
-}
-
-fn byte_size_fits_usize(value: &bytesize::ByteSize, _context: &()) -> Result<(), garde::Error> {
-    usize::try_from(value.as_u64())
-        .map(|_| ())
-        .map_err(|_| garde::Error::new("must fit into usize"))
-}
-
-fn byte_size_fits_u32(value: &bytesize::ByteSize, _context: &()) -> Result<(), garde::Error> {
-    u32::try_from(value.as_u64())
-        .map(|_| ())
-        .map_err(|_| garde::Error::new("must fit into u32"))
-}
-
-fn byte_size_fits_u16(value: &bytesize::ByteSize, _context: &()) -> Result<(), garde::Error> {
-    u16::try_from(value.as_u64())
-        .map(|_| ())
-        .map_err(|_| garde::Error::new("must fit into u16"))
-}
-
-fn absolute_normal_path(value: &std::path::Path, _context: &()) -> Result<(), garde::Error> {
+fn absolute_normal_path(value: &NonEmptyPath, _context: &()) -> Result<(), garde::Error> {
+    let value = value.as_path();
     let Some(value_text) = value.to_str() else {
         return Err(garde::Error::new("must be valid UTF-8"));
     };
@@ -715,35 +614,22 @@ fn valid_git_storage(value: &ConfigGitStorage, _context: &()) -> Result<(), gard
     Ok(())
 }
 
-fn unsupported_format(path: &std::path::Path) -> std::io::Error {
-    invalid(format!(
-        "configuration {} must have a .json, .toml, .yaml, or .yml extension",
-        path.display()
-    ))
-}
-
-fn parse_error(path: &std::path::Path, error: impl std::fmt::Display) -> std::io::Error {
-    invalid(format!(
-        "cannot parse configuration {}: {error}",
-        path.display()
-    ))
-}
-
-fn invalid(message: impl Into<String>) -> std::io::Error {
-    std::io::Error::new(std::io::ErrorKind::InvalidData, message.into())
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{Config, ConfigAccess, ConfigInstance, ConfigServer};
+    use garde::Validate as _;
 
-    fn parse(extension: &str, source: &str) -> std::io::Result<Config> {
-        Config::parse(std::path::Path::new(&format!("config.{extension}")), source)
+    use super::{
+        Config, ConfigAccess, ConfigInstance, ConfigServer, NonZeroByteSize, NonZeroDuration,
+        UsizeByteSize,
+    };
+
+    fn deserialize(source: &str) -> serde_json::Result<Config> {
+        serde_json::from_str(source)
     }
 
     #[test]
-    fn loads_defaults_through_serde() {
-        let config = parse("toml", "").unwrap();
+    fn deserializes_defaults_through_serde() {
+        let config = deserialize("{}").unwrap();
         assert_eq!(config.server.addr.to_string(), ConfigServer::DEFAULT_ADDR);
         assert!(config.server.hostnames.is_empty());
         assert_eq!(
@@ -767,66 +653,62 @@ mod tests {
             ConfigInstance::DEFAULT_CLONE_PREFIX
         );
         assert_eq!(
-            config.git_storage.home,
+            config.git_storage.home.as_path(),
             std::path::Path::new("/var/lib/gilti/git")
         );
         assert_eq!(
-            config.git_storage.repositories,
+            config.git_storage.repositories.as_path(),
             std::path::Path::new("/var/lib/gilti/git/repositories")
         );
         assert_eq!(config.access.ssh, ConfigAccess::DEFAULT_SSH);
         assert_eq!(config.access.http_write, ConfigAccess::DEFAULT_HTTP_WRITE);
         assert_eq!(
-            config.archive.formats,
+            config.archive.formats.as_slice(),
             super::ConfigArchive::DEFAULT_FORMATS
         );
     }
 
-    #[test]
-    fn loads_distributed_toml_configuration() {
+    #[tokio::test]
+    async fn shared_loader_loads_distributed_toml_configuration() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../deploy/gilti.toml");
-        Config::load(&path).unwrap();
+        let loaded = dimidiumlabs_config::load::<Config>(env!("CARGO_PKG_NAME"), &path)
+            .await
+            .unwrap();
+        assert_eq!(loaded.metadata().path(), path);
+        assert_eq!(loaded.metadata().name(), env!("CARGO_PKG_NAME"));
+        assert_eq!(
+            loaded.metadata().format(),
+            dimidiumlabs_config::Format::Toml
+        );
     }
 
     #[test]
-    fn loads_toml_representation() {
-        let config = parse(
-            "toml",
-            r#"
-[server]
-addr = "127.0.0.1:9000"
-hostnames = ["git.example.test", "git.example.test:8443"]
-header_read_timeout = "15s"
-http1_max_buffer_bytes = "64KiB"
-request_body_max_bytes = "2GiB"
-trusted_proxies = ["10.0.0.0/8"]
-compression_level = 7
-
-[instance]
-root_title = "Repositories"
-root_description = "Hosted here"
-clone_prefix = "ssh://git@example.test/"
-
-[git_storage]
-home = "/srv/git"
-repositories = "/srv/git/repos"
-
-[lfs]
-max_object_bytes = "512MiB"
-
-[browser]
-log_commits_per_page = 25
-
-[access]
-ssh = false
-http_write = true
-
-[archive]
-formats = ["tar", "zip"]
-gzip_level = 8
-"#,
+    fn deserializes_schema_and_custom_fields() {
+        let config = deserialize(
+            r#"{
+                "server": {
+                    "addr": "127.0.0.1:9000",
+                    "hostnames": ["git.example.test", "git.example.test:8443"],
+                    "header_read_timeout": "15s",
+                    "http1_max_buffer_bytes": "64KiB",
+                    "request_body_max_bytes": "2GiB",
+                    "trusted_proxies": ["10.0.0.0/8"],
+                    "compression_level": 7
+                },
+                "instance": {
+                    "root_title": "Repositories",
+                    "root_description": "Hosted here",
+                    "clone_prefix": "ssh://git@example.test/"
+                },
+                "git_storage": {"home": "/srv/git", "repositories": "/srv/git/repos"},
+                "lfs": {"max_object_bytes": "512MiB"},
+                "browser": {"log_commits_per_page": 25},
+                "access": {"ssh": false, "http_write": true},
+                "archive": {"formats": ["tar", "zip"], "gzip_level": 8}
+            }"#,
         )
         .unwrap();
+        config.validate().unwrap();
         assert_eq!(config.server.addr.to_string(), "127.0.0.1:9000");
         assert_eq!(
             config
@@ -839,33 +721,36 @@ gzip_level = 8
         );
         assert_eq!(
             config.server.header_read_timeout,
-            std::time::Duration::from_secs(15)
+            NonZeroDuration::from_secs(15)
         );
         assert_eq!(
             config.server.http1_max_buffer_bytes,
-            bytesize::ByteSize::kib(64)
+            UsizeByteSize::<{ 8 * 1024 }>::kib(64)
         );
         assert_eq!(config.server.compression_level, 7);
         assert_eq!(
             config.server.request_body_max_bytes,
-            bytesize::ByteSize::gib(2)
+            UsizeByteSize::<1>::gib(2)
         );
         assert_eq!(config.server.trusted_proxies[0].to_string(), "10.0.0.0/8");
         assert_eq!(config.instance.root_title, "Repositories");
         assert_eq!(config.instance.root_description, "Hosted here");
         assert_eq!(config.instance.clone_prefix, "ssh://git@example.test/");
-        assert_eq!(config.git_storage.home, std::path::Path::new("/srv/git"));
         assert_eq!(
-            config.git_storage.repositories,
+            config.git_storage.home.as_path(),
+            std::path::Path::new("/srv/git")
+        );
+        assert_eq!(
+            config.git_storage.repositories.as_path(),
             std::path::Path::new("/srv/git/repos")
         );
-        assert_eq!(config.lfs.max_object_bytes, bytesize::ByteSize::mib(512));
+        assert_eq!(config.lfs.max_object_bytes, NonZeroByteSize::mib(512));
         assert_eq!(config.browser.log_commits_per_page, 25);
         assert!(!config.access.ssh);
         assert!(config.access.http_write);
         assert_eq!(config.archive.gzip_level, 8);
         assert_eq!(
-            config.archive.formats,
+            config.archive.formats.as_slice(),
             [
                 gilti_git::archive::Format::Tar,
                 gilti_git::archive::Format::Zip
@@ -874,84 +759,61 @@ gzip_level = 8
     }
 
     #[test]
-    fn loads_json_and_yaml_representations() {
-        let json = parse(
-            "json",
-            r#"{"instance":{"root_title":"JSON"},"access":{"ssh":false}}"#,
-        )
-        .unwrap();
-        assert_eq!(json.instance.root_title, "JSON");
-        assert!(!json.access.ssh);
-
-        let yaml = parse(
-            "yaml",
-            "server:\n  shutdown_timeout: 40s\ninstance:\n  root_title: YAML\n",
-        )
-        .unwrap();
-        assert_eq!(yaml.instance.root_title, "YAML");
-        assert_eq!(
-            yaml.server.shutdown_timeout,
-            std::time::Duration::from_secs(40)
-        );
-    }
-
-    #[test]
     fn derives_repository_directory_from_overridden_git_home() {
-        let config = parse("toml", "[git_storage]\nhome = '/srv/git'\n").unwrap();
+        let config = deserialize(r#"{"git_storage":{"home":"/srv/git"}}"#).unwrap();
         assert_eq!(
-            config.git_storage.repositories,
+            config.git_storage.repositories.as_path(),
             std::path::Path::new("/srv/git/repositories")
         );
     }
 
     #[test]
-    fn rejects_invalid_representation_and_values() {
-        let unknown = parse("toml", "[server]\nunknown = true\n").unwrap_err();
+    fn rejects_invalid_schema_and_values() {
+        let unknown = deserialize(r#"{"server":{"unknown":true}}"#).unwrap_err();
         assert!(unknown.to_string().contains("unknown field"));
 
-        let bad_hostname = parse("json", r#"{"server":{"hostnames":["bad host"]}}"#).unwrap_err();
+        let bad_hostname = deserialize(r#"{"server":{"hostnames":["bad host"]}}"#).unwrap_err();
         assert!(bad_hostname.to_string().contains("invalid HTTP authority"));
 
-        let bad_archive = parse("toml", "[archive]\nformats = ['tar.lz']\n").unwrap_err();
+        for source in [
+            r#"{"server":{"shutdown_timeout":10}}"#,
+            r#"{"server":{"http1_max_buffer_bytes":8192}}"#,
+            r#"{"server":{"http1_max_buffer_bytes":"8192"}}"#,
+        ] {
+            assert!(deserialize(source).is_err(), "{source}");
+        }
+
+        let bad_archive = deserialize(r#"{"archive":{"formats":["tar.lz"]}}"#).unwrap_err();
         assert!(
             bad_archive
                 .to_string()
                 .contains("unsupported archive format")
         );
-        let duplicate_archive = parse("toml", "[archive]\nformats = ['tar', 'tar']\n").unwrap_err();
+
+        let duplicate_archive = deserialize(r#"{"archive":{"formats":["tar","tar"]}}"#)
+            .unwrap()
+            .validate()
+            .unwrap_err();
         assert!(duplicate_archive.to_string().contains("archive.formats"));
 
-        let bad_storage = parse(
-            "yaml",
-            "git_storage:\n  home: /srv/git\n  repositories: /srv/outside\n",
-        )
-        .unwrap_err();
+        let bad_storage =
+            deserialize(r#"{"git_storage":{"home":"/srv/git","repositories":"/srv/outside"}}"#)
+                .unwrap()
+                .validate()
+                .unwrap_err();
         assert!(bad_storage.to_string().contains("git_storage"));
 
-        let invalid_values = parse(
-            "toml",
-            r#"
-[server]
-shutdown_timeout = "0s"
-compression_min_bytes = "1MiB"
-compression_level = 23
-
-[instance]
-root_title = "first\nsecond"
-
-[git]
-http_backends = []
-
-[browser]
-diff_default_context = 41
-diff_max_context = 40
-stats_default_authors = 10
-stats_author_options = [25, 25]
-
-[archive]
-gzip_level = 0
-"#,
+        let invalid_values = deserialize(
+            r#"{
+                "server": {"shutdown_timeout": "0s", "compression_min_bytes": "1MiB", "compression_level": 23},
+                "instance": {"root_title": "first\nsecond"},
+                "git": {"http_backends": []},
+                "browser": {"diff_default_context": 41, "diff_max_context": 40, "stats_default_authors": 10, "stats_author_options": [25, 25]},
+                "archive": {"gzip_level": 0}
+            }"#,
         )
+        .unwrap()
+        .validate()
         .unwrap_err()
         .to_string();
         for field in [
@@ -967,7 +829,37 @@ gzip_level = 0
             assert!(invalid_values.contains(field), "{invalid_values}");
         }
 
-        let unsupported = parse("ini", "").unwrap_err();
-        assert!(unsupported.to_string().contains(".json"));
+        for source in [
+            r#"{"git":{"executable_path":""}}"#,
+            r#"{"git":{"executable_path":"/usr/bin:\nbin"}}"#,
+            r#"{"git":{"http_backends":[""]}}"#,
+            r#"{"git":{"http_backends":["/usr/lib/git-http-backend","/usr/lib/git-http-backend"]}}"#,
+            r#"{"browser":{"stats_author_options":[]}}"#,
+            r#"{"browser":{"stats_author_options":[25,25]}}"#,
+        ] {
+            let report = deserialize(source)
+                .unwrap()
+                .validate()
+                .unwrap_err()
+                .to_string();
+            let field = if source.contains("executable_path") {
+                "git.executable_path"
+            } else if source.contains("http_backends") {
+                "git.http_backends"
+            } else {
+                "browser.stats_author_options"
+            };
+            assert!(report.contains(field), "{report}");
+        }
+        assert!(deserialize(r#"{"browser":{"stats_author_options":[0]}}"#).is_err());
+
+        let formats = deserialize(r#"{"archive":{"formats":["zip","tar"]}}"#).unwrap();
+        assert_eq!(
+            formats.archive.formats.as_slice(),
+            [
+                gilti_git::archive::Format::Zip,
+                gilti_git::archive::Format::Tar
+            ]
+        );
     }
 }

@@ -123,12 +123,8 @@ async fn batch(
         .and_then(|v| v.to_str().ok())
         .unwrap_or("localhost");
     let prefix = format!("{scheme}://{host}{base}/objects");
-    let body = match axum::body::to_bytes(
-        request.into_body(),
-        usize::try_from(limits.batch_request_max_bytes.as_u64())
-            .expect("LFS batch request limit fits usize"),
-    )
-    .await
+    let body = match axum::body::to_bytes(request.into_body(), limits.batch_request_max_bytes.get())
+        .await
     {
         Ok(v) => v,
         Err(_) => {
@@ -269,8 +265,7 @@ async fn verify(
     };
     let body = match axum::body::to_bytes(
         request.into_body(),
-        usize::try_from(limits.verify_request_max_bytes.as_u64())
-            .expect("LFS verification request limit fits usize"),
+        limits.verify_request_max_bytes.get(),
     )
     .await
     {

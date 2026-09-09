@@ -111,7 +111,7 @@ fn options_sidebar(
             }
             label for="stats-authors" { "Authors:" }
             select id="stats-authors" name="ofs" {
-                @for value in browser.stats_author_options.iter().copied() {
+                @for value in browser.stats_author_options.iter().copied().map(std::num::NonZeroUsize::get) {
                     option value=(value) selected[query.top == Some(value)] { (value) }
                 }
                 option value="-1" selected[query.top.is_none()] { "all" }

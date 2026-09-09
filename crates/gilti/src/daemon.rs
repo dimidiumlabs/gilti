@@ -62,20 +62,19 @@ async fn run(check: bool, config: &Config) -> Result<(), Box<dyn std::error::Err
     }
 
     let git_command = std::sync::Arc::new(gilti_git::commands::GitCommand::new(
-        config.git.executable.clone(),
-        config.git_storage.home.clone(),
-        config.git.executable_path.clone(),
-        config.git.global_config.clone(),
+        config.git.executable.clone().into_path_buf(),
+        config.git_storage.home.clone().into_path_buf(),
+        config.git.executable_path.clone().into_string(),
+        config.git.global_config.clone().into_path_buf(),
     ));
     let context = endpoints::shared::Context {
-        repositories: std::sync::Arc::new(config.git_storage.repositories.clone()),
+        repositories: std::sync::Arc::new(config.git_storage.repositories.clone().into_path_buf()),
         root_title: std::sync::Arc::from(config.instance.root_title.clone()),
         root_description: std::sync::Arc::from(config.instance.root_description.clone()),
         clone_prefix: std::sync::Arc::from(config.instance.clone_prefix.clone()),
-        archive_formats: std::sync::Arc::from(config.archive.formats.clone()),
+        archive_formats: std::sync::Arc::from(config.archive.formats.clone().into_vec()),
         archive_compression: gilti_git::commands::ArchiveCompression {
-            stream_buffer_bytes: usize::try_from(config.archive.stream_buffer_bytes.as_u64())
-                .expect("archive stream buffer fits usize"),
+            stream_buffer_bytes: config.archive.stream_buffer_bytes.get(),
             gzip_level: config.archive.gzip_level,
             bzip2_level: config.archive.bzip2_level,
             xz_level: config.archive.xz_level,
@@ -87,11 +86,10 @@ async fn run(check: bool, config: &Config) -> Result<(), Box<dyn std::error::Err
     };
     let git = gilti_git::backend::HttpBackend::new(
         git_http_backend,
-        config.git_storage.home.clone(),
+        config.git_storage.home.clone().into_path_buf(),
         config.server.addr,
         config.server.request_body_max_bytes.as_u64(),
-        usize::try_from(config.git.http_response_header_max_bytes.as_u64())
-            .expect("Git HTTP response header limit fits usize"),
+        config.git.http_response_header_max_bytes.get(),
     )
     .env(
         "GIT_PROJECT_ROOT",
@@ -103,7 +101,7 @@ async fn run(check: bool, config: &Config) -> Result<(), Box<dyn std::error::Err
     .env("LOGNAME", "git")
     .env("GIT_CONFIG_GLOBAL", config.git.global_config.as_os_str())
     .env("GIT_CONFIG_NOSYSTEM", "1")
-    .env("PATH", &config.git.executable_path);
+    .env("PATH", config.git.executable_path.as_str());
     let repositories = RepositoryService {
         git,
         context,
@@ -142,8 +140,7 @@ async fn run(check: bool, config: &Config) -> Result<(), Box<dyn std::error::Err
                     config.server.compression_level,
                 )))
                 .compress_when(HtmlCompressionPredicate::new(
-                    u16::try_from(config.server.compression_min_bytes.as_u64())
-                        .expect("compression threshold fits u16"),
+                    config.server.compression_min_bytes.get(),
                 )),
         );
     let app = restrict_hosts(browser.merge(ui), &config.server.hostnames);
@@ -172,7 +169,7 @@ async fn run(check: bool, config: &Config) -> Result<(), Box<dyn std::error::Err
         () = shutdown_signal() => {
             let _ = drain_handle.begin();
             shutdown.cancel();
-            let drained = tokio::time::timeout(config.server.shutdown_timeout, async {
+            let drained = tokio::time::timeout(config.server.shutdown_timeout.as_std(), async {
                 server.await?;
                 drain_handle.wait().await;
                 std::io::Result::Ok(())
@@ -207,11 +204,13 @@ fn prepare_storage(storage: &crate::config::ConfigGitStorage) -> std::io::Result
     Ok(())
 }
 
-fn git_http_backend(candidates: &[std::path::PathBuf]) -> std::io::Result<std::path::PathBuf> {
+fn git_http_backend(
+    candidates: &dimidiumlabs_config::NonEmptySet<dimidiumlabs_config::NonEmptyPath>,
+) -> std::io::Result<std::path::PathBuf> {
     candidates
         .iter()
         .find(|path| path.is_file())
-        .cloned()
+        .map(|path| path.as_path().to_owned())
         .ok_or_else(|| {
             std::io::Error::new(std::io::ErrorKind::NotFound, "git-http-backend not found")
         })
@@ -245,13 +244,12 @@ fn harden(
     let app = app
         .layer(
             dimidiumlabs_server::service::body::RequestBodyLimitLayer::new(
-                usize::try_from(config.request_body_max_bytes.as_u64())
-                    .expect("request body limit fits usize"),
+                config.request_body_max_bytes.get(),
             ),
         )
         .layer(
             dimidiumlabs_server::service::timeout::RequestBodyTimeoutLayer::new(
-                config.request_body_idle_timeout,
+                config.request_body_idle_timeout.as_std(),
             ),
         )
         .layer(
@@ -260,7 +258,7 @@ fn harden(
                     .expect("concurrency limit is non-zero"),
             )
             .with_wait(
-                config.admission_wait,
+                config.admission_wait.as_std(),
                 std::num::NonZeroUsize::new(config.max_queued_requests)
                     .expect("queue limit is non-zero"),
             ),
@@ -271,16 +269,12 @@ fn harden(
         )))
         .layer(drain_layer);
     let transport = HttpTransport::new(
-        config.header_read_timeout,
-        usize::try_from(config.http1_max_buffer_bytes.as_u64())
-            .expect("HTTP/1 buffer size fits usize"),
+        config.header_read_timeout.as_std(),
+        config.http1_max_buffer_bytes.get(),
         std::num::NonZeroU32::new(config.http2_max_concurrent_streams)
             .expect("HTTP/2 stream limit is non-zero"),
-        std::num::NonZeroU32::new(
-            u32::try_from(config.http2_max_header_list_bytes.as_u64())
-                .expect("HTTP/2 header-list size fits u32"),
-        )
-        .expect("HTTP/2 header limit is non-zero"),
+        std::num::NonZeroU32::new(config.http2_max_header_list_bytes.get())
+            .expect("HTTP/2 header limit is non-zero"),
     )?;
     Ok((app, drain_handle, transport))
 }
