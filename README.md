@@ -111,7 +111,8 @@ and public-repository configuration.
 Signed APK, DEB, and RPM packages for AMD64, ARM64, and RISC-V 64 are
 published at [`pkg.dimidiumlabs.io/gilti`](https://pkg.dimidiumlabs.io/gilti/). Use the
 `nightly` channel for builds from `main` and the `stable` channel for `v*`
-releases. The packages install the service binary, default configuration, and
+releases. GitHub releases also include standalone binaries and a `SHA256SUMS`
+manifest. The packages install the service binary, default configuration, and
 systemd or OpenRC service definition.
 
 Native packages use the host OpenSSH daemon rather than starting another SSH
