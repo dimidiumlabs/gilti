@@ -10,7 +10,7 @@ mod generated_assets {
     include!(concat!(env!("OUT_DIR"), "/assets.rs"));
 }
 
-pub const APPLICATION: &[dimidiumlabs_ui::Asset] = generated_assets::APPLICATION;
+pub const APPLICATION: &[gilti_ui::Asset] = generated_assets::APPLICATION;
 
 #[cfg(test)]
 mod tests {
@@ -52,7 +52,7 @@ mod tests {
     fn generated_stylesheet_separates_palette_and_scoped_components() {
         let stylesheet = super::APPLICATION
             .iter()
-            .find(|asset| asset.kind() == dimidiumlabs_ui::AssetKind::Stylesheet)
+            .find(|asset| asset.kind() == gilti_ui::AssetKind::Stylesheet)
             .unwrap();
         let stylesheet = std::str::from_utf8(stylesheet.bytes()).unwrap();
         assert!(!stylesheet.contains("body{"));

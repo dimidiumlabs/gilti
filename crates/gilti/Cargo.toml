@@ -15,12 +15,12 @@ repository.workspace = true
 rust-version.workspace = true
 
 [build-dependencies]
-dimidiumlabs-ui-build = { path = "../ui-build" }
+gilti-ui-build = { path = "../ui-build" }
 
 [dependencies]
-dimidiumlabs-ui = { path = "../ui" }
-dimidiumlabs-server = { path = "../server" }
-dimidiumlabs-config = { path = "../config" }
+gilti-ui = { path = "../ui" }
+gilti-server = { path = "../server" }
+gilti-config = { path = "../config" }
 
 axum.workspace = true
 libc.workspace = true

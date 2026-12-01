@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 [package]
-name = "dimidiumlabs-ui"
-description = "Shared frontend foundation and document components for Dimidium Labs services"
+name = "gilti-ui"
+description = "Shared frontend foundation and document components for Gilti"
 version.workspace = true
 
 build = "build.rs"
@@ -14,7 +14,7 @@ publish.workspace = true
 homepage.workspace = true
 repository.workspace = true
 
-[package.metadata.dimidiumlabs]
+[package.metadata.gilti]
 bundled-licenses = [
   { id = "OFL-1.1", name = "SIL Open Font License 1.1", path = "../../LICENSES/OFL-1.1.txt" },
 ]
@@ -29,4 +29,4 @@ pedantic = "warn"
 maud = "0.27"
 
 [build-dependencies]
-dimidiumlabs-ui-build = { path = "../ui-build" }
+gilti-ui-build = { path = "../ui-build" }

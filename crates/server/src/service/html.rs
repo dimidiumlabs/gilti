@@ -12,7 +12,7 @@ use axum::{
     body::Body,
     http::{HeaderName, HeaderValue, Method, Request, Response, StatusCode, header},
 };
-use dimidiumlabs_ui::{Asset, AssetsCatalog};
+use gilti_ui::{Asset, AssetsCatalog};
 use sha2::{Digest as _, Sha256};
 use tower::{Layer, Service};
 

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 [package]
-name = "dimidiumlabs-ui-build"
-description = "Build-script support for Dimidium Labs service stylesheets and scripts"
+name = "gilti-ui-build"
+description = "Build-script support for Gilti stylesheets and scripts"
 version.workspace = true
 
 authors.workspace = true

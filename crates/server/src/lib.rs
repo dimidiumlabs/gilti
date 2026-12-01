@@ -21,7 +21,7 @@ mod tests {
         http::{Method, Request, StatusCode, header},
         routing::get,
     };
-    use dimidiumlabs_ui::{ASSET_PREFIX, Asset, AssetKind, AssetsCatalog, CachePolicy, FOUNDATION};
+    use gilti_ui::{ASSET_PREFIX, Asset, AssetKind, AssetsCatalog, CachePolicy, FOUNDATION};
     use tower::ServiceExt;
 
     use crate::{

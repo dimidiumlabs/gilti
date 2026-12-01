@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 [package]
-name = "dimidiumlabs-server"
-description = "Shared Axum server infrastructure for Dimidium Labs services"
+name = "gilti-server"
+description = "Shared Axum server infrastructure for Gilti"
 version.workspace = true
 
 authors.workspace = true
@@ -22,7 +22,7 @@ pedantic = "warn"
 [dependencies]
 arc-swap = "1"
 axum = "0.8"
-dimidiumlabs-ui = { path = "../ui" }
+gilti-ui = { path = "../ui" }
 governor = "0.10"
 http = "1"
 http-body = "1"

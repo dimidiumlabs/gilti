@@ -45,18 +45,15 @@ async fn main() -> std::process::ExitCode {
             return std::process::ExitCode::FAILURE;
         }
     };
-    let loaded_config = match dimidiumlabs_config::load::<config::Config>(
-        env!("CARGO_PKG_NAME"),
-        &arguments.config,
-    )
-    .await
-    {
-        Ok(loaded_config) => loaded_config,
-        Err(error) => {
-            eprintln!("gilti: {error}");
-            return std::process::ExitCode::FAILURE;
-        }
-    };
+    let loaded_config =
+        match gilti_config::load::<config::Config>(env!("CARGO_PKG_NAME"), &arguments.config).await
+        {
+            Ok(loaded_config) => loaded_config,
+            Err(error) => {
+                eprintln!("gilti: {error}");
+                return std::process::ExitCode::FAILURE;
+            }
+        };
 
     match arguments.command {
         Command::Daemon => daemon::main(arguments.check, loaded_config.config()).await,

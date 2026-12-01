@@ -7,8 +7,8 @@ use std::{
     sync::atomic::{AtomicUsize, Ordering},
 };
 
-use dimidiumlabs_config::{Error, Format, load};
 use garde::Validate;
+use gilti_config::{Error, Format, load};
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize, PartialEq, Validate)]
@@ -25,7 +25,7 @@ impl TestDirectory {
     fn new() -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let path = std::env::temp_dir().join(format!(
-            "dimidiumlabs-config-test-{}-{}",
+            "gilti-config-test-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));

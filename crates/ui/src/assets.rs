@@ -42,7 +42,7 @@ pub enum CachePolicy {
 /// One build-generated, in-memory asset.
 ///
 /// The original and canonical names, cache policy, bytes, and SHA-384 integrity value are emitted
-/// together by `dimidiumlabs-ui-build`. Compiled CSS/JavaScript use a distinct xxHash64-
+/// together by `gilti-ui-build`. Compiled CSS/JavaScript use a distinct xxHash64-
 /// fingerprinted canonical name; copied source assets retain their logical name. The integrity
 /// value belongs to the identity representation; encoded representations have distinct strong
 /// validators because their octets differ.
@@ -66,7 +66,7 @@ pub struct EncodedAsset {
 }
 
 impl Asset {
-    /// Creates an entry emitted by `dimidiumlabs-ui-build`.
+    /// Creates an entry emitted by `gilti-ui-build`.
     ///
     /// Callers must keep `bytes`, the canonical name, and `integrity` from the same build output.
     /// [`AssetsCatalog`] deliberately validates metadata shape without hashing static bytes at

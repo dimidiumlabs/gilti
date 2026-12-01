@@ -3,7 +3,7 @@
 
 use std::num::NonZeroUsize;
 
-use dimidiumlabs_config::{
+use gilti_config::{
     NonEmptyPath, NonEmptySet, NonEmptyString, NonZeroByteSize, NonZeroDuration, Set, U16ByteSize,
     U32ByteSize, UsizeByteSize,
 };
@@ -671,15 +671,12 @@ mod tests {
     #[tokio::test]
     async fn shared_loader_loads_distributed_toml_configuration() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../deploy/gilti.toml");
-        let loaded = dimidiumlabs_config::load::<Config>(env!("CARGO_PKG_NAME"), &path)
+        let loaded = gilti_config::load::<Config>(env!("CARGO_PKG_NAME"), &path)
             .await
             .unwrap();
         assert_eq!(loaded.metadata().path(), path);
         assert_eq!(loaded.metadata().name(), env!("CARGO_PKG_NAME"));
-        assert_eq!(
-            loaded.metadata().format(),
-            dimidiumlabs_config::Format::Toml
-        );
+        assert_eq!(loaded.metadata().format(), gilti_config::Format::Toml);
     }
 
     #[test]

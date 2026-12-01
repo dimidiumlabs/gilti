@@ -10,7 +10,7 @@ use axum::{
     http::{HeaderMap, Response, StatusCode, Uri, header},
     routing::get,
 };
-use dimidiumlabs_ui::{
+use gilti_ui::{
     APPLE_TOUCH_ICON_PATH, ASSET_PREFIX, Asset, AssetLookup, AssetsCatalog, EncodedAsset,
     FAVICON_ICO_PATH, ROBOTS_PATH,
 };
@@ -34,7 +34,7 @@ where
 /// Builds an Axum serving adapter for one catalog asset at an application-selected route.
 ///
 /// This is useful for deterministic build outputs which need to retain an established URL outside
-/// [`dimidiumlabs_ui::ASSET_PREFIX`]. The named asset receives the same negotiation, validator,
+/// [`gilti_ui::ASSET_PREFIX`]. The named asset receives the same negotiation, validator,
 /// cache, security, `HEAD`, and conditional-request behavior as [`assets_router`].
 pub fn asset_router_at<S>(path: &str, name: &'static str, catalog: Arc<AssetsCatalog>) -> Router<S>
 where
@@ -286,7 +286,7 @@ fn parse_quality(value: &str) -> Option<u16> {
 #[cfg(test)]
 mod tests {
     use axum::http::Request;
-    use dimidiumlabs_ui::{AssetKind, CachePolicy};
+    use gilti_ui::{AssetKind, CachePolicy};
     use http_body_util::BodyExt as _;
     use tower::ServiceExt as _;
 

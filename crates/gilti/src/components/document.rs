@@ -4,7 +4,7 @@
 use maud::{Markup, Render, html};
 
 pub fn render(title: &str, body: Markup) -> Markup {
-    dimidiumlabs_ui::Document::new(title, body, &crate::daemon::ASSETS)
+    gilti_ui::Document::new(title, body, &crate::daemon::ASSETS)
         .with_manifest()
         .with_svg_icon()
         .with_apple_touch_icon()

@@ -14,6 +14,8 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
+import tomllib
+
 sys.dont_write_bytecode = True
 
 
@@ -29,6 +31,25 @@ def load_task() -> ModuleType:
 
 def main() -> None:
     task = load_task()
+
+    manifest = Path(__file__).resolve().parents[1] / "crates/ui/Cargo.toml"
+    package = tomllib.loads(manifest.read_text())["package"]
+    bundled = task.bundled_license_sources(
+        {
+            "packages": [
+                {
+                    "name": package["name"],
+                    "version": "0.1.0",
+                    "manifest_path": str(manifest),
+                    "metadata": package["metadata"],
+                }
+            ]
+        }
+    )
+    assert len(bundled) == 1
+    assert bundled[0]["id"] == "OFL-1.1"
+    assert bundled[0]["used_by"][0]["crate"]["name"] == "gilti-ui"
+    assert "SIL OPEN FONT LICENSE" in bundled[0]["text"]
 
     assert task.license_requirements("MIT/Apache-2.0") == ["MIT", "Apache-2.0"]
     assert task.license_requirements(

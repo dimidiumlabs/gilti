@@ -96,25 +96,20 @@ fn compile_generated_asset(
         source: source_error,
     })?;
 
-    let mut binding = format!(
-        "pub const {}: &[dimidiumlabs_ui::Asset] = &[\n",
-        id.constant
-    );
+    let mut binding = format!("pub const {}: &[gilti_ui::Asset] = &[\n", id.constant);
     push_asset_binding(
         out_dir,
         &mut binding,
         &mut BTreeSet::new(),
         BindingAsset {
-            kind: format!(
-                "dimidiumlabs_ui::AssetKind::Static {{ content_type: {content_type:?} }}"
-            ),
+            kind: format!("gilti_ui::AssetKind::Static {{ content_type: {content_type:?} }}"),
             name: name.to_owned(),
             include_path: format!("/{source_path}"),
             bytes: &bytes,
             fingerprint: false,
             cache: match cache {
-                GeneratedAssetCachePolicy::Revalidate => "dimidiumlabs_ui::CachePolicy::Revalidate",
-                GeneratedAssetCachePolicy::Immutable => "dimidiumlabs_ui::CachePolicy::Immutable",
+                GeneratedAssetCachePolicy::Revalidate => "gilti_ui::CachePolicy::Revalidate",
+                GeneratedAssetCachePolicy::Immutable => "gilti_ui::CachePolicy::Immutable",
             },
             compressible: compressible_content_type(content_type),
         },
@@ -658,22 +653,19 @@ fn assets_binding(
     script: &str,
     static_assets: &[StaticInput],
 ) -> Result<String, Error> {
-    let mut binding = format!(
-        "pub const {}: &[dimidiumlabs_ui::Asset] = &[\n",
-        id.constant
-    );
+    let mut binding = format!("pub const {}: &[gilti_ui::Asset] = &[\n", id.constant);
     let mut names = BTreeSet::new();
     push_asset_binding(
         out_dir,
         &mut binding,
         &mut names,
         BindingAsset {
-            kind: "dimidiumlabs_ui::AssetKind::Stylesheet".to_owned(),
+            kind: "gilti_ui::AssetKind::Stylesheet".to_owned(),
             name: id.stylesheet_name(),
             include_path: "/stylesheet.css".to_owned(),
             bytes: stylesheet.as_bytes(),
             fingerprint: true,
-            cache: "dimidiumlabs_ui::CachePolicy::Immutable",
+            cache: "gilti_ui::CachePolicy::Immutable",
             compressible: true,
         },
     )?;
@@ -683,12 +675,12 @@ fn assets_binding(
             &mut binding,
             &mut names,
             BindingAsset {
-                kind: "dimidiumlabs_ui::AssetKind::Script".to_owned(),
+                kind: "gilti_ui::AssetKind::Script".to_owned(),
                 name: id.script_name(),
                 include_path: "/script.js".to_owned(),
                 bytes: script.as_bytes(),
                 fingerprint: true,
-                cache: "dimidiumlabs_ui::CachePolicy::Immutable",
+                cache: "gilti_ui::CachePolicy::Immutable",
                 compressible: true,
             },
         )?;
@@ -704,9 +696,7 @@ fn assets_binding(
             &mut binding,
             &mut names,
             BindingAsset {
-                kind: format!(
-                    "dimidiumlabs_ui::AssetKind::Static {{ content_type: {content_type:?} }}"
-                ),
+                kind: format!("gilti_ui::AssetKind::Static {{ content_type: {content_type:?} }}"),
                 name: asset.relative_path.clone(),
                 include_path: format!("/assets/{}", asset.relative_path),
                 bytes: &bytes,
@@ -768,7 +758,7 @@ fn push_asset_binding(
     } = asset;
     write!(
         binding,
-        "    dimidiumlabs_ui::Asset::new(\n        {kind},\n        {name:?},\n        {fingerprinted_name:?},\n        {cache},\n        include_bytes!(concat!(env!(\"OUT_DIR\"), {include_path:?})),\n        {identity_integrity:?},\n    )"
+        "    gilti_ui::Asset::new(\n        {kind},\n        {name:?},\n        {fingerprinted_name:?},\n        {cache},\n        include_bytes!(concat!(env!(\"OUT_DIR\"), {include_path:?})),\n        {identity_integrity:?},\n    )"
     )
     .expect("writing to String cannot fail");
     if let Some(bytes) = variants.gzip {
@@ -846,9 +836,9 @@ fn static_cache_policy(name: &str) -> &'static str {
         .extension()
         .is_some_and(|extension| extension == "woff2")
     {
-        "dimidiumlabs_ui::CachePolicy::Immutable"
+        "gilti_ui::CachePolicy::Immutable"
     } else {
-        "dimidiumlabs_ui::CachePolicy::Revalidate"
+        "gilti_ui::CachePolicy::Revalidate"
     }
 }
 
@@ -1006,7 +996,7 @@ mod tests {
         .unwrap();
 
         let bindings = fs::read_to_string(output.path().join("licenses_assets.rs")).unwrap();
-        assert!(bindings.starts_with("pub const LICENSES: &[dimidiumlabs_ui::Asset]"));
+        assert!(bindings.starts_with("pub const LICENSES: &[gilti_ui::Asset]"));
         assert!(bindings.contains("/licenses.json"));
         assert!(bindings.contains("/compressed/licenses.json.gz"));
         assert!(bindings.contains("/compressed/licenses.json.br"));
@@ -1180,9 +1170,9 @@ mod tests {
             ""
         );
         let assets = fs::read_to_string(output.path().join("assets.rs")).unwrap();
-        assert!(assets.starts_with("pub const APPLICATION: &[dimidiumlabs_ui::Asset] = &["));
-        assert_eq!(assets.matches("dimidiumlabs_ui::Asset::new(").count(), 1);
-        assert!(assets.contains("dimidiumlabs_ui::AssetKind::Stylesheet"));
+        assert!(assets.starts_with("pub const APPLICATION: &[gilti_ui::Asset] = &["));
+        assert_eq!(assets.matches("gilti_ui::Asset::new(").count(), 1);
+        assert!(assets.contains("gilti_ui::AssetKind::Stylesheet"));
         assert!(assets.contains("\"application.css\""));
         assert!(!assets.contains("AssetKind::Script"));
         assert_eq!(
@@ -1206,7 +1196,7 @@ mod tests {
         )
         .unwrap();
         let assets = fs::read_to_string(output.path().join("assets.rs")).unwrap();
-        assert!(assets.starts_with("pub const FOUNDATION: &[dimidiumlabs_ui::Asset] = &["));
+        assert!(assets.starts_with("pub const FOUNDATION: &[gilti_ui::Asset] = &["));
         assert!(assets.contains("\"foundation.css\""));
     }
 

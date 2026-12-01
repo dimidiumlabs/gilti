@@ -11,7 +11,7 @@ mod licenses {
     pub const JSON: &str = include_str!(concat!(env!("OUT_DIR"), "/licenses.json"));
 }
 
-use dimidiumlabs_server::{
+use gilti_server::{
     HtmlCompressionPredicate, assets_router,
     service::{
         AdmissionLayer, ClientIpLayer, DrainLayer, ForwardedHeader, HostLayer, HostPattern,
@@ -20,7 +20,7 @@ use dimidiumlabs_server::{
     },
     transport::{HttpTransport, TransportPolicyError},
 };
-use dimidiumlabs_ui::{AssetsCatalog, FOUNDATION};
+use gilti_ui::{AssetsCatalog, FOUNDATION};
 use hyper_util::{rt::TokioIo, service::TowerToHyperService};
 
 pub(crate) static ASSETS: std::sync::LazyLock<std::sync::Arc<AssetsCatalog>> =
@@ -205,7 +205,7 @@ fn prepare_storage(storage: &crate::config::ConfigGitStorage) -> std::io::Result
 }
 
 fn git_http_backend(
-    candidates: &dimidiumlabs_config::NonEmptySet<dimidiumlabs_config::NonEmptyPath>,
+    candidates: &gilti_config::NonEmptySet<gilti_config::NonEmptyPath>,
 ) -> std::io::Result<std::path::PathBuf> {
     candidates
         .iter()
@@ -235,20 +235,18 @@ fn harden(
 ) -> Result<
     (
         axum::Router,
-        dimidiumlabs_server::service::DrainHandle,
+        gilti_server::service::DrainHandle,
         HttpTransport,
     ),
     TransportPolicyError,
 > {
     let (drain_layer, drain_handle) = DrainLayer::new();
     let app = app
+        .layer(gilti_server::service::body::RequestBodyLimitLayer::new(
+            config.request_body_max_bytes.get(),
+        ))
         .layer(
-            dimidiumlabs_server::service::body::RequestBodyLimitLayer::new(
-                config.request_body_max_bytes.get(),
-            ),
-        )
-        .layer(
-            dimidiumlabs_server::service::timeout::RequestBodyTimeoutLayer::new(
+            gilti_server::service::timeout::RequestBodyTimeoutLayer::new(
                 config.request_body_idle_timeout.as_std(),
             ),
         )
@@ -777,7 +775,7 @@ mod tests {
                 "/peer",
                 axum::routing::get(
                     |axum::Extension(peer): axum::Extension<
-                        dimidiumlabs_server::service::PeerAddr,
+                        gilti_server::service::PeerAddr,
                     >| async move { peer.0.ip().to_string() },
                 ),
             );
@@ -882,7 +880,7 @@ mod tests {
                 .expect("UTF-8 stylesheet")
                 .contains("padding:4px")
         );
-        assert_eq!(stylesheet.kind(), dimidiumlabs_ui::AssetKind::Stylesheet);
+        assert_eq!(stylesheet.kind(), gilti_ui::AssetKind::Stylesheet);
         assert_ne!(stylesheet.name(), stylesheet.fingerprinted_name());
         assert_eq!(
             super::ASSETS
@@ -890,7 +888,7 @@ mod tests {
                 .unwrap()
                 .asset()
                 .kind(),
-            dimidiumlabs_ui::AssetKind::Script
+            gilti_ui::AssetKind::Script
         );
         assert!(super::ASSETS.lookup("foundation.css").is_some());
         for name in [
@@ -927,7 +925,7 @@ mod tests {
     #[test]
     fn generated_license_bundle_includes_embedded_plex_fonts() {
         assert!(super::licenses::JSON.contains("\"id\": \"OFL-1.1\""));
-        assert!(super::licenses::JSON.contains("\"name\": \"dimidiumlabs-ui\""));
+        assert!(super::licenses::JSON.contains("\"name\": \"gilti-ui\""));
         assert!(super::licenses::JSON.contains("SIL OPEN FONT LICENSE Version 1.1"));
     }
 

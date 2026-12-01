@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
 // SPDX-License-Identifier: Apache-2.0
 
-extern crate self as dimidiumlabs_ui;
+extern crate self as gilti_ui;
 
 pub mod assets;
 pub mod components;

@@ -13,7 +13,7 @@ use axum::{
     body::Body,
     http::{HeaderName, HeaderValue, Request, Response, StatusCode, header},
 };
-use dimidiumlabs_ui::{AssetsCatalog, CachePolicy};
+use gilti_ui::{AssetsCatalog, CachePolicy};
 use tower::{Layer, Service};
 
 use crate::assets::lookup_uri;

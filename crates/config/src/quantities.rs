@@ -10,8 +10,9 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 
 /// A human-readable duration with a minimum value expressed in nanoseconds.
 ///
-/// Deserialization accepts only strings understood by [`humantime::parse_duration`],
-/// such as `"6h"` and `"10s"`.
+/// Deserialization accepts unsigned durations in [`jiff::fmt::friendly`] format,
+/// such as `"6h"` and `"10s"`. Days and weeks have fixed 24-hour and 7-day lengths;
+/// calendar months and years are not supported.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct Duration<const MIN_NANOS: u128 = 0>(StdDuration);
 
@@ -52,7 +53,9 @@ impl<const MIN_NANOS: u128> Serialize for Duration<MIN_NANOS> {
     where
         S: Serializer,
     {
-        serializer.serialize_str(&humantime::format_duration(self.0).to_string())
+        serializer.serialize_str(
+            &jiff::fmt::friendly::SpanPrinter::new().unsigned_duration_to_string(&self.0),
+        )
     }
 }
 
@@ -62,7 +65,14 @@ impl<'de, const MIN_NANOS: u128> Deserialize<'de> for Duration<MIN_NANOS> {
         D: Deserializer<'de>,
     {
         let value = String::deserialize(deserializer)?;
-        humantime::parse_duration(&value)
+        let parser = jiff::fmt::friendly::SpanParser::new();
+        parser
+            .parse_unsigned_duration(&value)
+            .or_else(|_| {
+                // Preserve fixed-length days/weeks without requiring a calendar date.
+                let span = parser.parse_span(&value)?;
+                StdDuration::try_from(span.to_duration(jiff::SpanRelativeTo::days_are_24_hours())?)
+            })
             .map(Self)
             .map_err(de::Error::custom)
     }
@@ -287,6 +297,42 @@ mod tests {
         assert!(serde_saphyr::from_str::<Values>("duration: 10\nsize: 1KiB\n").is_err());
         assert!(serde_saphyr::from_str::<Values>("duration: 10s\nsize: 1024\n").is_err());
         assert!(serde_json::from_str::<Values>(r#"{"duration":"10s","size":"1024"}"#).is_err());
+    }
+
+    #[test]
+    fn parses_compound_and_fractional_durations() {
+        for (text, expected) in [
+            ("2h30m", 9_000_000),
+            ("250ms", 250),
+            ("1.5s", 1_500),
+            ("2d", 172_800_000),
+            ("1w", 604_800_000),
+        ] {
+            let duration: Duration = serde_json::from_str(&format!("{text:?}")).unwrap();
+            assert_eq!(duration.get().as_millis(), expected);
+        }
+    }
+
+    #[test]
+    fn rejects_negative_and_calendar_durations() {
+        for text in ["-1s", "1 month", "1 year", "10", "forever", ""] {
+            assert!(serde_json::from_str::<Duration>(&format!("{text:?}")).is_err());
+        }
+    }
+
+    #[test]
+    fn round_trips_duration_precision_and_range() {
+        for value in [
+            std::time::Duration::ZERO,
+            std::time::Duration::from_nanos(1),
+            std::time::Duration::new(9_061, 123_456_789),
+            std::time::Duration::MAX,
+        ] {
+            let duration = Duration::<0>(value);
+            let serialized = serde_json::to_string(&duration).unwrap();
+            let decoded: Duration = serde_json::from_str(&serialized).unwrap();
+            assert_eq!(decoded, duration);
+        }
     }
 
     #[test]

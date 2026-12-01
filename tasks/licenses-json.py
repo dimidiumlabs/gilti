@@ -96,17 +96,16 @@ def bundled_license_sources(metadata: dict[str, Any]) -> list[dict[str, Any]]:
     sources: list[dict[str, Any]] = []
     for package in sorted(metadata.get("packages", []), key=lambda item: item["name"]):
         package_metadata = package.get("metadata") or {}
-        dimidiumlabs = package_metadata.get("dimidiumlabs", {})
-        if not isinstance(dimidiumlabs, dict):
+        gilti = package_metadata.get("gilti", {})
+        if not isinstance(gilti, dict):
             raise TaskError(
-                f"{TASK}: package {package['name']}: "
-                "metadata.dimidiumlabs must be a table"
+                f"{TASK}: package {package['name']}: metadata.gilti must be a table"
             )
-        bundled = dimidiumlabs.get("bundled-licenses", [])
+        bundled = gilti.get("bundled-licenses", [])
         if not isinstance(bundled, list):
             raise TaskError(
                 f"{TASK}: package {package['name']}: "
-                "metadata.dimidiumlabs.bundled-licenses must be an array"
+                "metadata.gilti.bundled-licenses must be an array"
             )
 
         manifest_directory = Path(package["manifest_path"]).parent
