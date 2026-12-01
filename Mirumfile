@@ -58,12 +58,24 @@ fi
 
 mise bootstrap --locked --yes
 eval "$(mise activate bash)"
-mise run package -- --bootstrap --update deb rpm apk
+mise run package -- --bootstrap --update deb rpm apk tar.gz zip
 mise run publish -- --bootstrap deb rpm apk
+
+mise exec -- ruff check tasks tests
+mise exec -- ruff format --check tasks tests
 
 mise run check -- \
     --script tests/authorized-keys.sh \
-    --script tests/chart.sh
+    --script tests/chart.sh \
+    --script tests/check.py \
+    --script tests/github-release.py \
+    --script tests/licenses-json.py \
+    --script tests/native-bootstrap.py \
+    --script tests/oci-tasks.py \
+    --script tests/package.py \
+    --script tests/package-integration.py \
+    --script tests/publish-integration.py \
+    --script tests/release-context.py
 
 release_environment=$(mktemp)
 release_context_arguments=(

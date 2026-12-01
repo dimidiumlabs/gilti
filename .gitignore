@@ -8,3 +8,7 @@ mise.*.local.toml
 
 /.container
 /.gilti-state
+
+__pycache__/
+*.py[cod]
+.ruff_cache/

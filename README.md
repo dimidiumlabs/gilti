@@ -7,6 +7,12 @@ platforms but aren't ready to host complex services like Forgejo.
 
 > Gilti is a young project. Mirror your repositories and create backups.
 
+The configuration, HTTP server, UI, and frontend build support live in this
+workspace (`crates/config`, `crates/server`, `crates/ui`, and `crates/ui-build`).
+Build and release tasks are maintained locally in `tasks/`; no separate platform
+repository is required. Imported platform code retains its Apache-2.0 license,
+and bundled IBM Plex fonts are licensed under OFL-1.1.
+
 ## Security boundary
 
 - Git fetch is available anonymously over smart HTTP; authenticated fetch and

@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 Nikolay Govorov
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "dimidiumlabs-config"
+description = "Typed configuration file loading for Dimidium Labs services"
+version.workspace = true
+
+authors.workspace = true
+edition.workspace = true
+license = "Apache-2.0"
+publish.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = "warn"
+
+[dependencies]
+bytesize = "2.7"
+garde = { version = "0.23", features = ["derive"] }
+humantime = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde-saphyr = "2.1"
+tokio = { version = "1", features = ["fs"] }
+toml = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }

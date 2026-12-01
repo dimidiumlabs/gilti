@@ -15,12 +15,12 @@ repository.workspace = true
 rust-version.workspace = true
 
 [build-dependencies]
-dimidiumlabs-ui-build = { git = "https://git.dimidiumlabs.io/platform.git", rev = "024596fdce489827a66da779ec28a714b22a6658" }
+dimidiumlabs-ui-build = { path = "../ui-build" }
 
 [dependencies]
-dimidiumlabs-ui = { git = "https://git.dimidiumlabs.io/platform.git", rev = "024596fdce489827a66da779ec28a714b22a6658" }
-dimidiumlabs-server = { git = "https://git.dimidiumlabs.io/platform.git", rev = "024596fdce489827a66da779ec28a714b22a6658" }
-dimidiumlabs-config = { git = "https://git.dimidiumlabs.io/platform.git", rev = "024596fdce489827a66da779ec28a714b22a6658" }
+dimidiumlabs-ui = { path = "../ui" }
+dimidiumlabs-server = { path = "../server" }
+dimidiumlabs-config = { path = "../config" }
 
 axum.workspace = true
 libc.workspace = true

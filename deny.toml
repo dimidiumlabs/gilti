@@ -2,11 +2,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 [licenses]
+version = 2
 allow = [
   # Dilution licenses available without restrictions
   "MIT",
   "ISC",
   "Apache-2.0",
+  "BSD-2-Clause",
   "BSD-3-Clause",
   "MPL-2.0",
 
@@ -33,4 +35,4 @@ unused-allowed-license = "allow"
 unknown-git = "deny"
 unknown-registry = "deny"
 required-git-spec = "rev"
-allow-git = ["https://git.dimidiumlabs.io/platform.git"]
+allow-git = []

@@ -1,0 +1,49 @@
+# SPDX-FileCopyrightText: 2026 Nikolay Govorov
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "dimidiumlabs-server"
+description = "Shared Axum server infrastructure for Dimidium Labs services"
+version.workspace = true
+
+authors.workspace = true
+edition.workspace = true
+license = "Apache-2.0"
+publish.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = "warn"
+
+[dependencies]
+arc-swap = "1"
+axum = "0.8"
+dimidiumlabs-ui = { path = "../ui" }
+governor = "0.10"
+http = "1"
+http-body = "1"
+http-body-util = "0.1"
+hyper-util = { version = "0.1", features = ["server-auto", "tokio"] }
+ipnet = "2"
+pin-project-lite = "0.2"
+rustls = { version = "0.23", default-features = false, features = ["std"] }
+sha2 = "0.10"
+tokio = { version = "1", features = ["sync", "time"] }
+tower = { version = "0.5", features = ["limit", "load-shed", "timeout", "util"] }
+tower-http = { version = "0.6", features = [
+  "compression-br",
+  "compression-gzip",
+  "decompression-br",
+  "decompression-gzip",
+  "follow-redirect",
+  "limit",
+  "timeout",
+] }
+tower_governor = { version = "0.8", default-features = false, features = ["axum"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt", "test-util"] }

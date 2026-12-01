@@ -12,12 +12,12 @@ experimental = true
 gh = "2.100.0"
 helm = "4.1.1"
 jq = "1.8.2"
+pipx = "1.16.7"
+ruff = "0.16.3"
 rust = { version = "1.97.1", profile = "minimal", components = ["clippy", "llvm-tools-preview", "rustfmt"], targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl", "riscv64gc-unknown-linux-musl"] }
 shellcheck = "0.11.0"
 zig = "0.15.2"
 
 [task_config]
 dir = "{{cwd}}"
-includes = [
-  "git::https://git.dimidiumlabs.io/platform.git//tasks?ref=901d24f1de9e31e4a50c0b8114ae43cf52c1b4c4",
-]
+includes = ["tasks"]
