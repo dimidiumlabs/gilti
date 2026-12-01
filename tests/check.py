@@ -1,6 +1,6 @@
 #!/usr/bin/env -S pipx run --backend pip
 # SPDX-FileCopyrightText: 2026 Nikolay Govorov
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: BSD-3-Clause
 # /// script
 # requires-python = ">=3.11"
 # dependencies = ["shellous==0.42.0"]
@@ -36,8 +36,7 @@ async def main(args: Sequence[str]) -> None:
         target = project / "target"
         binary.mkdir()
         target.mkdir(parents=True)
-        (project / "CLA.md").write_text("Version 1.0\n")
-        (project / ".mailmap").write_text("")
+        (project / ".mailmap").write_text("Contributor <contributor@example.com>\n")
         (project / "Cargo.toml").write_text("[workspace]\n")
         (project / "Mirumfile").write_text("#!/bin/sh\ntrue\n")
         (project / "deploy.sh").write_text("#!/bin/sh\ntrue\n")
@@ -64,8 +63,8 @@ if arguments == ["rev-parse", "--show-toplevel"]:
     print({str(project)!r})
 elif arguments and arguments[0] == "grep":
     raise SystemExit(1)
-elif arguments[:2] == ["log", "--no-merges"]:
-    pass
+elif arguments == ["log", "--no-merges", "--format=%ae%n%ce"]:
+    print("contributor@example.com")
 else:
     raise SystemExit(1)
 """,
@@ -117,6 +116,20 @@ with Path(os.environ["CHECK_TEST_LOG"]).open("a") as stream:
 
         result = await command.result(task, "policy", "--script", project_test).stderr(
             sh.DEVNULL
+        )
+        assert result.exit_code != 0
+
+        # Contributor registration is still required, without commit trailers.
+        (project / ".mailmap").write_text(
+            "# contributor@example.com is not registered\n"
+        )
+        result = (
+            await command.result(task, "policy").stdout(sh.DEVNULL).stderr(sh.DEVNULL)
+        )
+        assert result.exit_code != 0
+        (project / ".mailmap").unlink()
+        result = (
+            await command.result(task, "policy").stdout(sh.DEVNULL).stderr(sh.DEVNULL)
         )
         assert result.exit_code != 0
 

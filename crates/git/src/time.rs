@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: BSD-3-Clause
 
 pub fn utc(timestamp: i64) -> Option<libc::tm> {
     let mut value = std::mem::MaybeUninit::<libc::tm>::uninit();

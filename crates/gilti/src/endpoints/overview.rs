@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: BSD-3-Clause
 
 pub async fn serve(
     context: &super::shared::Context,
@@ -62,7 +62,7 @@ fn clone_url(
     format!("{scheme}://{host}/{repository}.git")
 }
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: BSD-3-Clause
 
 // Repository summary presentation.
 
@@ -125,7 +125,7 @@ pub fn content(
     } }
 }
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: BSD-3-Clause
 
 // Repository shell page. URLs and repository labels are presentation data supplied by views.
 

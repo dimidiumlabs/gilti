@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 Nikolay Govorov
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: BSD-3-Clause
 
 # yaml-language-server: $schema=https://nfpm.goreleaser.com/schema.json
 # vim: set ts=2 sw=2 tw=0 fo=cnqoj
@@ -7,7 +7,7 @@
 name: gilti
 arch: ${ARCH}
 version: ${VERSION}
-license: AGPL-3.0-or-later
+license: BSD-3-Clause
 platform: linux
 # Keep package payloads reproducible across retries of the same release.
 mtime: 1970-01-01T00:00:00Z

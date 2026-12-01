@@ -10,8 +10,8 @@ platforms but aren't ready to host complex services like Forgejo.
 The configuration, HTTP server, UI, and frontend build support live in this
 workspace (`crates/config`, `crates/server`, `crates/ui`, and `crates/ui-build`).
 Build and release tasks are maintained locally in `tasks/`; no separate platform
-repository is required. Imported platform code retains its Apache-2.0 license,
-and bundled IBM Plex fonts are licensed under OFL-1.1.
+repository is required. Code is licensed under BSD-3-Clause; bundled IBM Plex
+fonts retain their OFL-1.1 license.
 
 ## Security boundary
 
@@ -184,17 +184,6 @@ stories.
 If you are making a contribution for the first time or from a new email, please
 add yourself to the `.mailmap`.
 
-### Signoff
-
-To include your code, we ask that you read and agree to the [CLA](./CLA.md). To
-sign, add a `CLA-Version: 1.0` and a `Signed-off-by` trailer to every commit
-(`git commit -s --trailer "CLA-Version: 1.0"`). Each commit in a pull request
-must carry a valid `Signed-off-by` line matching the commit author. Please use
-your real name. We cannot include code from anonymous contributors.
-
-AI agents MUST NOT add Signed-off-by tags. Only humans can legally certify the
-Contributor License Agreement.
-
 ### AI policy
 
 You may use AI agents when writing code and documentation. AI is not allowed for
@@ -210,6 +199,6 @@ Remember, AI agents should make software better, not worse.
 
 ## Licensing
 
-Gilti source code is licensed under AGPL-3.0-or-later. Documentation is licensed
+Gilti source code is licensed under [BSD-3-Clause](LICENSE). Documentation is licensed
 under CC-BY-4.0. Components installed into the image retain their respective
 upstream licenses.

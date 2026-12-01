@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: BSD-3-Clause
 
 const MIN = 60, HOUR = 60 * MIN, DAY = 24 * HOUR, YEAR = 365 * DAY;
 
