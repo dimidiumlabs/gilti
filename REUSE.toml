@@ -12,6 +12,7 @@ SPDX-License-Identifier = "OFL-1.1"
 path = [
     "deploy/charts/gilti/templates/*",
     "crates/gilti/src/assets/*",
+    ".github/workflows/actions.lock",
     "Cargo.lock",
     "mise.lock",
 ]

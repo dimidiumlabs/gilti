@@ -8,6 +8,7 @@ experimental = true
 
 [tools]
 "github:EmbarkStudios/cargo-about" = "0.8.4"
+"github:github/gh-actions-lock" = { version = "0.5.0", bin = "gh-actions-lock" }
 "github:rust-cross/cargo-zigbuild" = "0.23.4"
 gh = "2.100.0"
 helm = "4.1.1"
