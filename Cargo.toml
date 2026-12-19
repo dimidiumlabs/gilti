@@ -35,9 +35,3 @@ futures-util = "0.3"
 garde = { version = "0.23.0", features = ["derive"] }
 hyper-util = { version = "0.1", features = ["server-auto", "service", "tokio"] }
 ipnet = { version = "2.11.0", features = ["serde"] }
-
-[profile.release]
-codegen-units = 1
-lto = "thin"
-panic = "abort"
-strip = true

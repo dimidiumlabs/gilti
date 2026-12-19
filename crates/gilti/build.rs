@@ -8,17 +8,21 @@ fn main() {
         &["src/assets"],
     )
     .expect("failed to compile UI assets");
+    let out_dir = std::env::var("OUT_DIR").expect("OUT_DIR is set by the build system");
+    let output = format!("{out_dir}/licenses.json");
+    if let Some(report) = std::env::var_os("GILTI_LICENSES_JSON") {
+        std::fs::copy(report, output).expect("failed to copy licenses.json");
+        return;
+    }
+
     println!("cargo::rerun-if-changed=../../Cargo.lock");
     println!("cargo::rerun-if-changed=../../tasks/licenses-json.py");
     println!("cargo::rerun-if-changed=../../mise.toml");
     println!("cargo::rerun-if-changed=../../mise.lock");
 
-    let out_dir = std::env::var("OUT_DIR").expect("OUT_DIR is set by Cargo");
     let target = std::env::var("TARGET").expect("TARGET is set by Cargo");
-    let output = format!("{out_dir}/licenses.json");
     let status = std::process::Command::new("mise")
-        .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .env("MISE_DISABLE_TOOLS", "helm,shellcheck,watchexec,python")
+        .env("MISE_DISABLE_TOOLS", "helm,shellcheck,python")
         .env("MISE_NO_UPDATE_NOTIFIER", "1")
         .args([
             "run",

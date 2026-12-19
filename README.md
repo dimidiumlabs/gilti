@@ -154,21 +154,35 @@ Provision tools and run static checks:
 ```console
 mise bootstrap
 cargo fmt -- --check
-cargo test --locked
-cargo clippy --locked --all-targets -- -D warnings
+mise run test
+mise run clippy
 shellcheck scripts/*.sh tests/*.sh
 mise run chart -- --chart deploy/charts/gilti --lint-only
 ```
 
-For layout work, run the source watcher after starting `gilti-playground.service`:
+`mise run clippy` and `mise run test` generate the host license report before
+running `bazel build --config=clippy //crates/...` and `bazel test //...`.
+Run both with `mise run --jobs=1 clippy ::: test` to generate the report once.
+After that, run a single suite with `bazel test //crates/config:load_test`.
 
-```console
-mise run dev
+On Linux, run `mise run build` after `mise bootstrap` to build the same static
+binaries as CI. It generates the license reports and runs `bazel build //:crossbinary`.
+The outputs are `bazel-bin/gilti-linux-{amd64,arm64,riscv64}`.
+
+To build just one architecture from the repository root:
+
+```sh
+triple=x86_64-unknown-linux-musl
+mise run licenses-json -- --manifest-path crates/gilti/Cargo.toml \
+    --target "$triple" --output "target/$triple/licenses.json"
+bazel build --config=amd64 //crates/gilti
 ```
 
-It rebuilds the `gilti` binary and restarts the user service after changes to
-Gilti sources or manifests. Set `GILTI_DEV_SERVICE` to use a different systemd
-user unit. Browser refresh remains manual.
+For ARM64 use `aarch64-unknown-linux-musl` and `--config=arm64`. For RISC-V
+use `riscv64gc-unknown-linux-musl` and `--config=riscv64`. Regenerate the report
+for each target when dependencies or bundled licenses change. Bazel embeds
+that report and builds the UI assets from source. The binary for the last
+build is `bazel-bin/crates/gilti/gilti`.
 
 CI builds native AMD64, ARM64, and RISC-V 64 Linux artifacts once and uses them
 for signed Linux packages and the multi-platform image; the Dockerfile does not

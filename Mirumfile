@@ -108,23 +108,11 @@ rm -f "$release_environment"
 
 # Packages and architecture-specific container inputs
 rm -rf dist .container
+mise run build
 
 for architecture in amd64 arm64 riscv64; do
-    case $architecture in
-        amd64) target=x86_64-unknown-linux-musl ;;
-        arm64) target=aarch64-unknown-linux-musl ;;
-        riscv64) target=riscv64gc-unknown-linux-musl ;;
-    esac
-
-    cargo zigbuild \
-        --manifest-path Cargo.toml \
-        --locked \
-        --release \
-        --package gilti \
-        --target "$target"
-
     container_binary=".container/binary-$architecture/gilti"
-    install -Dm0755 "target/$target/release/gilti" "$container_binary"
+    install -Dm0755 "bazel-bin/gilti-linux-$architecture" "$container_binary"
     install -Dm0755 "$container_binary" target/release/gilti
     mise run package -- \
         --config deploy/nfpm.yaml \

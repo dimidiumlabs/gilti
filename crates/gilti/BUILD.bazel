@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Nikolay Govorov
+# SPDX-License-Identifier: BSD-3-Clause
+
+load("@crates//gilti:data.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+load("//crates/ui-build:assets.bzl", "ui_assets")
+
+ui_assets(
+    name = "assets",
+    srcs = glob(
+        ["src/**"],
+        exclude = ["src/**/*.rs"],
+    ),
+    license_report = "//:licenses",
+    deps = all_crate_deps(build = True),
+)
+
+rust_binary(
+    name = "gilti",
+    srcs = glob(["src/**/*.rs"]),
+    compile_data = [":assets"],
+    rustc_env = {"OUT_DIR": "$(execpath :assets)"},
+    visibility = ["//visibility:public"],
+    deps = all_crate_deps(normal = True),
+)
+
+rust_test(
+    name = "gilti_test",
+    compile_data = glob(["src/**/*.css"]),
+    crate = ":gilti",
+    data = [
+        "Cargo.toml",
+        "//:deploy/gilti.toml",
+    ],
+    rustc_env = {"CARGO_MANIFEST_DIR": "crates/gilti"},
+)

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # fmt: off
 #MISE description="Run shared repository policy and Rust checks"
-#MISE tools={"pipx"="1.16.7","python"="3.14.7","shellcheck"="0.11.0","aqua:taiki-e/cargo-llvm-cov"="0.8.7","pipx:reuse"="6.2.0","aqua:EmbarkStudios/cargo-deny"="0.19.0"}
+#MISE tools={"pipx"="1.16.7","python"="3.14.7","shellcheck"="0.11.0","pipx:reuse"="6.2.0","aqua:EmbarkStudios/cargo-deny"="0.19.0"}
 # fmt: on
 # /// script
 # requires-python = ">=3.11"
@@ -78,33 +78,9 @@ async def main(args: Sequence[str]) -> None:
     if sources:
         await run("shellcheck", sources)
 
-    await run(
-        "cargo",
-        "clippy",
-        "--locked",
-        "--workspace",
-        "--all-targets",
-        "--all-features",
-        "--release",
-        "--",
-        "-D",
-        "warnings",
-    )
-    await run("cargo", "test", "--workspace", "--all-features", "--release", "--locked")
+    await run("mise", "run", "--jobs=1", "clippy", ":::", "test")
     for script in arguments.script:
         await run(script)
-
-    coverage = Path("target/coverage")
-    coverage.mkdir(parents=True, exist_ok=True)
-    await run(
-        "cargo",
-        "llvm-cov",
-        "--all-features",
-        "--workspace",
-        "--lcov",
-        "--output-path",
-        coverage / "lcov.info",
-    )
 
 
 if __name__ == "__main__":

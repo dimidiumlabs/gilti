@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Nikolay Govorov
+# SPDX-License-Identifier: BSD-3-Clause
+
+# Match [profile.release] in Cargo.toml.
+build --compilation_mode=opt
+build --@rules_rust//rust/settings:codegen_units=1
+build --@rules_rust//rust/settings:lto=thin
+build --@rules_rust//rust/settings:extra_rustc_flags=-Cpanic=abort,-Cstrip=symbols
+
+build:amd64 --platforms=@rules_rs//rs/platforms:x86_64-unknown-linux-musl
+build:arm64 --platforms=@rules_rs//rs/platforms:aarch64-unknown-linux-musl
+build:riscv64 --platforms=@rules_rs//rs/platforms:riscv64gc-unknown-linux-musl
+
+# Clippy checks test targets too, so use the test harness panic strategy.
+build:checks --@rules_rust//rust/settings:extra_rustc_flags=-Cpanic=unwind
+build:clippy --@rules_rust//rust/settings:clippy_flag=-Dwarnings
+build:clippy --config=checks
+build:clippy --output_groups=clippy_checks
+build:clippy --aspects=@rules_rust//rust:defs.bzl%rust_clippy_aspect
+
+test --config=checks
+test --build_tests_only
+test --test_output=errors

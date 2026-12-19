@@ -69,7 +69,7 @@ else:
     raise SystemExit(1)
 """,
         )
-        for name in ("cargo", "cargo-deny", "reuse", "shellcheck"):
+        for name in ("cargo", "cargo-deny", "mise", "reuse", "shellcheck"):
             executable(
                 binary / name,
                 """import os
@@ -95,10 +95,8 @@ with Path(os.environ["CHECK_TEST_LOG"]).open("a") as stream:
             "reuse lint",
             "cargo-deny check",
             "cargo fmt --all --check",
-            "cargo clippy --locked --workspace --all-targets --all-features --release -- -D warnings",
-            "cargo test --workspace --all-features --release --locked",
+            "mise run --jobs=1 clippy ::: test",
             "project-test",
-            "cargo llvm-cov --all-features --workspace --lcov --output-path target/coverage/lcov.info",
         ):
             assert expected in lines
         shellcheck = next(line for line in lines if line.startswith("shellcheck "))
@@ -111,6 +109,7 @@ with Path(os.environ["CHECK_TEST_LOG"]).open("a") as stream:
         policy_lines = log.read_text().splitlines()
         assert "reuse lint" in policy_lines
         assert "cargo-deny check" in policy_lines
+        assert not any(line.startswith("mise ") for line in policy_lines)
         assert not any(line.startswith("cargo ") for line in policy_lines)
         assert not any(line.startswith("shellcheck ") for line in policy_lines)
 

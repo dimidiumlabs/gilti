@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: 2026 Nikolay Govorov
+# SPDX-License-Identifier: BSD-3-Clause
+
+module(name = "gilti")
+
+bazel_dep(name = "llvm", version = "0.8.27")
+bazel_dep(name = "rules_rs", version = "0.2.7")
+
+rules_rust = use_extension("@rules_rs//rs:rules_rust.bzl", "rules_rust")
+use_repo(rules_rust, "rules_rust")
+
+toolchains = use_extension("@rules_rs//rs/toolchains:module_extension.bzl", "toolchains")
+toolchains.toolchain(
+    edition = "2024",
+    version = "1.97.1",
+)
+use_repo(toolchains, "default_rust_toolchains")
+
+register_toolchains(
+    "@default_rust_toolchains//...",
+    "@llvm//toolchain:all",
+)
+
+crate = use_extension("@rules_rs//rs:extensions.bzl", "crate")
+
+# Build bundled sources even when pkg-config finds libraries on the host.
+[
+    crate.annotation(
+        crate = name,
+        crate_features = features,
+        gen_build_script = "on",
+    )
+    for name, features in {
+        "libgit2-sys": [],
+        "liblzma-sys": ["static"],
+        "libz-sys": ["static"],
+        "zstd-sys": [],
+    }.items()
+]
+
+crate.from_cargo(
+    name = "crates",
+    cargo_lock = "//:Cargo.lock",
+    cargo_toml = "//:Cargo.toml",
+    generate_lint_config = True,
+    incompatible_no_root_alias_targets = True,
+    incompatible_no_root_crate_data = True,
+    platform_triples = [
+        "aarch64-unknown-linux-gnu",
+        "aarch64-unknown-linux-musl",
+        "riscv64gc-unknown-linux-musl",
+        "x86_64-unknown-linux-gnu",
+        "x86_64-unknown-linux-musl",
+    ],
+)
+use_repo(crate, "crates")

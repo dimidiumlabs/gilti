@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Nikolay Govorov
+# SPDX-License-Identifier: BSD-3-Clause
+
+load("@crates//gilti-ui-build:data.bzl", "all_crate_deps", "crate_data")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+
+rust_library(
+    name = "ui-build",
+    srcs = glob(["src/**/*.rs"]),
+    crate_name = "gilti_ui_build",
+    lint_config = crate_data()["lint_config"],
+    visibility = [
+        "//crates/gilti:__pkg__",
+        "//crates/ui:__pkg__",
+    ],
+    deps = all_crate_deps(normal = True),
+)
+
+rust_test(
+    name = "ui_build_test",
+    crate = ":ui-build",
+    lint_config = crate_data()["lint_config"],
+    deps = all_crate_deps(normal_dev = True),
+)
