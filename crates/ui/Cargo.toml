@@ -26,7 +26,7 @@ unsafe_code = "forbid"
 pedantic = "warn"
 
 [dependencies]
-maud = "0.27"
+maud = "0.28"
 
 [build-dependencies]
 gilti-ui-build = { path = "../ui-build" }

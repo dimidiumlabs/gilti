@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
 // SPDX-License-Identifier: BSD-3-Clause
 
-use maud::{DOCTYPE, Markup, Render, html};
+use maud::{DOCTYPE, Html, ToHtml};
 
 use crate::{ASSET_PREFIX, Asset, AssetLookup, AssetsCatalog, FAVICON_ICO_PATH};
 
 pub struct Document<'a> {
     title: &'a str,
-    body: Markup,
-    head: Option<Markup>,
+    body: Html,
+    head: Option<Html>,
     catalog: &'a AssetsCatalog,
     assets: u8,
 }
@@ -19,7 +19,7 @@ const APPLE_TOUCH_ICON: u8 = 1 << 3;
 
 impl<'a> Document<'a> {
     #[must_use]
-    pub fn new(title: &'a str, body: Markup, catalog: &'a AssetsCatalog) -> Self {
+    pub fn new(title: &'a str, body: Html, catalog: &'a AssetsCatalog) -> Self {
         Self {
             title,
             body,
@@ -30,7 +30,7 @@ impl<'a> Document<'a> {
     }
 
     #[must_use]
-    pub fn with_head(mut self, head: Markup) -> Self {
+    pub fn with_head(mut self, head: Html) -> Self {
         self.head = Some(head);
         self
     }
@@ -54,8 +54,8 @@ impl<'a> Document<'a> {
     }
 }
 
-impl Render for Document<'_> {
-    fn render(&self) -> Markup {
+impl ToHtml for Document<'_> {
+    fn append_html_to(&self, output: &mut maud::Output) {
         let favicon = self.catalog.lookup("favicon.ico").map(AssetLookup::asset);
         let svg_icon = (self.assets & SVG_ICON != 0)
             .then(|| self.catalog.lookup("favicon.svg"))
@@ -70,7 +70,7 @@ impl Render for Document<'_> {
             .flatten()
             .map(AssetLookup::asset);
 
-        html! {
+        output.push(maud::html_lazy! {
             (DOCTYPE)
             html lang="en" {
                 head {
@@ -105,7 +105,7 @@ impl Render for Document<'_> {
                 }
                 body { (&self.body) }
             }
-        }
+        });
     }
 }
 
@@ -117,6 +117,7 @@ fn asset_path(asset: Asset) -> String {
 mod tests {
     use super::*;
     use crate::AssetKind;
+    use maud::html;
 
     const INTEGRITY: &str =
         "sha384-us70yumzLF2TpSodT8MxNxbLn5LCPNNUhaDDHTqXZZcBW+y9KnFu0zoe9CWl0mvS";
@@ -195,7 +196,7 @@ mod tests {
             .with_svg_icon()
             .with_apple_touch_icon()
             .with_head(html! { meta name="generator" content="test"; })
-            .render()
+            .to_html()
             .into_string();
 
         assert!(rendered.starts_with("<!DOCTYPE html>"));
@@ -220,7 +221,7 @@ mod tests {
     fn omits_script_element_when_catalog_has_no_script() {
         let catalog = AssetsCatalog::new().with(&ASSETS[..2]).unwrap();
         let rendered = Document::new("Service", html! { main { "ok" } }, &catalog)
-            .render()
+            .to_html()
             .into_string();
         assert!(!rendered.contains("<script"));
     }

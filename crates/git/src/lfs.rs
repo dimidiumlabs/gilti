@@ -4,7 +4,10 @@
 //! Safe local LFS object storage primitives.
 
 use sha2::Digest;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::{
+    fmt::Write as _,
+    sync::atomic::{AtomicU64, Ordering},
+};
 static TEMPORARY_NONCE: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Clone, Debug)]
@@ -136,7 +139,7 @@ impl LfsStore {
             file.sync_all()
                 .await
                 .map_err(|e| StoreError::Storage(e.to_string()))?;
-            if format!("{:x}", hash.finalize()) != oid {
+            if hex_oid(&hash.finalize()) != oid {
                 return Err(StoreError::HashMismatch);
             }
             tokio::fs::rename(&temporary, &path)
@@ -175,12 +178,19 @@ pub fn object_path(root: &std::path::Path, oid: &str) -> Option<std::path::PathB
     valid_oid(oid).then(|| root.join(&oid[..2]).join(&oid[2..4]).join(oid))
 }
 pub fn verify_bytes(oid: &str, bytes: &[u8]) -> bool {
-    valid_oid(oid) && format!("{:x}", sha2::Sha256::digest(bytes)) == oid
+    valid_oid(oid) && hex_oid(&sha2::Sha256::digest(bytes)) == oid
+}
+
+fn hex_oid(digest: &[u8]) -> String {
+    let mut oid = String::with_capacity(64);
+    for byte in digest {
+        write!(oid, "{byte:02x}").expect("writing to String cannot fail");
+    }
+    oid
 }
 
 #[cfg(test)]
 mod tests {
-    use sha2::Digest;
     #[test]
     fn validates_oid() {
         assert!(super::valid_oid(&"a".repeat(64)));
@@ -196,12 +206,13 @@ mod tests {
         std::fs::create_dir_all(&repo).unwrap();
         let store = super::LfsStore::open(&root, "x", 1024 * 1024).unwrap();
         let bytes = b"contents";
-        let oid = format!("{:x}", sha2::Sha256::digest(bytes));
+        let oid = "d1b2a59fbea7e20077af9f91b27e95e865061b270be03ff539ab3b73587882e8";
+        assert!(super::verify_bytes(oid, bytes));
 
         let mut input = &bytes[..];
-        store.write_stream(&oid, &mut input).await.unwrap();
-        assert!(store.verify(&oid, bytes.len() as u64).unwrap());
-        let (length, mut output) = store.open_stream(&oid).await.unwrap();
+        store.write_stream(oid, &mut input).await.unwrap();
+        assert!(store.verify(oid, bytes.len() as u64).unwrap());
+        let (length, mut output) = store.open_stream(oid).await.unwrap();
         let mut restored = Vec::new();
         output.read_to_end(&mut restored).await.unwrap();
         assert_eq!(length, bytes.len() as u64);
@@ -210,7 +221,7 @@ mod tests {
         let limited = super::LfsStore::open(&root, "x", 3).unwrap();
         let mut oversized = &bytes[..];
         assert_eq!(
-            limited.write_stream(&oid, &mut oversized).await,
+            limited.write_stream(oid, &mut oversized).await,
             Err(super::StoreError::Storage("object too large".into()))
         );
 

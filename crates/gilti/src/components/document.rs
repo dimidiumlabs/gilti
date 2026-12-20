@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
 // SPDX-License-Identifier: BSD-3-Clause
 
-use maud::{Markup, Render, html};
+use maud::{Html, ToHtml, html};
 
-pub fn render(title: &str, body: Markup) -> Markup {
+pub fn render(title: &str, body: Html) -> Html {
     gilti_ui::Document::new(title, body, &crate::daemon::ASSETS)
         .with_manifest()
         .with_svg_icon()
         .with_apple_touch_icon()
         .with_head(html! { meta name="generator" content="Gilti"; })
-        .render()
+        .to_html()
 }
 
 #[cfg(test)]

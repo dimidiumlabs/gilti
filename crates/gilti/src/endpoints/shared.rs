@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
 // SPDX-License-Identifier: BSD-3-Clause
 
-use maud::{Markup, Render};
+use maud::{Html, ToHtml};
 
 use crate::{
     components::{document, layout::NavigationLink},
@@ -38,8 +38,8 @@ pub enum Page {
 #[derive(Default)]
 pub struct RenderOptions<'a> {
     pub page_title: Option<&'a str>,
-    pub navigation_search: Option<Markup>,
-    pub sidebar: Option<Markup>,
+    pub navigation_search: Option<Html>,
+    pub sidebar: Option<Html>,
 }
 
 pub fn render(
@@ -47,7 +47,7 @@ pub fn render(
     repository: &gilti_git::repository::Info,
     revision: &str,
     active: Page,
-    content: Markup,
+    content: Html,
     method: &axum::http::Method,
 ) -> axum::response::Response {
     render_with_options(
@@ -67,7 +67,7 @@ pub fn render_with_options(
     revision: &str,
     active: Page,
     options: RenderOptions<'_>,
-    content: Markup,
+    content: Html,
     _method: &axum::http::Method,
 ) -> axum::response::Response {
     let repo = repository_url(&repository.name);
@@ -143,7 +143,7 @@ pub fn render_with_options(
         sidebar: options.sidebar,
         content,
     };
-    let document = document::render(&title, page.render()).into_string();
+    let document = document::render(&title, page.to_html()).into_string();
     let length = document.len();
     let body = axum::body::Body::from(document);
     axum::response::Response::builder()

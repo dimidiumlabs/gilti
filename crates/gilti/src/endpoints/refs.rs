@@ -25,7 +25,7 @@ pub async fn serve(
         model: &model,
         archive_formats: &context.archive_formats,
     }
-    .render();
+    .to_html();
     super::shared::render(
         context,
         &model.repository,
@@ -40,7 +40,7 @@ pub async fn serve(
 
 // Repository refs presentation.
 
-use maud::{Markup, Render, html};
+use maud::{ToHtml, html};
 
 use crate::components::{
     refs_table::{BranchesTable, TagsTable},
@@ -54,10 +54,10 @@ struct RefsPage<'a> {
     pub archive_formats: &'a [gilti_git::archive::Format],
 }
 
-impl Render for RefsPage<'_> {
-    fn render(&self) -> Markup {
+impl ToHtml for RefsPage<'_> {
+    fn append_html_to(&self, output: &mut maud::Output) {
         let repository_url = shared::repository_url(&self.model.repository.name);
-        TableGrid {
+        output.push(TableGrid {
             content: html! {
                 @if !self.model.branches.is_empty() {
                     (BranchesTable {
@@ -75,7 +75,6 @@ impl Render for RefsPage<'_> {
                     })
                 }
             },
-        }
-        .render()
+        });
     }
 }

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
 // SPDX-License-Identifier: BSD-3-Clause
 
-use maud::{Markup, Render, html};
+use maud::{Html, ToHtml, html};
 
 use crate::styles::classes::diff;
 
@@ -21,9 +21,14 @@ pub struct Diff<'a> {
     pub path: Option<&'a str>,
     pub abbreviated_oid_chars: usize,
 }
-impl Render for Diff<'_> {
-    fn render(&self) -> Markup {
-        render_content(self.model, self.mode, self.path, self.abbreviated_oid_chars)
+impl ToHtml for Diff<'_> {
+    fn append_html_to(&self, output: &mut maud::Output) {
+        output.push(render_content(
+            self.model,
+            self.mode,
+            self.path,
+            self.abbreviated_oid_chars,
+        ));
     }
 }
 
@@ -32,7 +37,7 @@ fn render_content(
     mode: Mode,
     path: Option<&str>,
     abbreviated_oid_chars: usize,
-) -> Markup {
+) -> Html {
     html! {
         div class=(diff::DIFFSTAT_HEADER) {
             "Diffstat"
@@ -58,7 +63,7 @@ fn render_content(
     }
 }
 
-fn file_stat(model: &gilti_git::diff::Diff, file: &gilti_git::diff::File) -> Markup {
+fn file_stat(model: &gilti_git::diff::Diff, file: &gilti_git::diff::File) -> Html {
     let path = if file.new_path.is_empty() {
         &file.old_path
     } else {
@@ -98,7 +103,7 @@ fn unified_file(
     file: &gilti_git::diff::File,
     file_index: usize,
     abbreviated_oid_chars: usize,
-) -> Markup {
+) -> Html {
     let mut lines = Vec::new();
     if file.binary {
         lines.push(CodeLine {
@@ -153,7 +158,7 @@ fn side_file(
     model: &gilti_git::diff::Diff,
     file: &gilti_git::diff::File,
     abbreviated_oid_chars: usize,
-) -> Markup {
+) -> Html {
     html! {
         tr { td colspan="4" { (file_header(model, file, abbreviated_oid_chars)) } }
         @if file.binary { tr { td colspan="4" { "Binary files differ" } } }
@@ -204,7 +209,7 @@ fn side_content(
     line: Option<&gilti_git::diff::Line>,
     other: Option<&gilti_git::diff::Line>,
     old: bool,
-) -> Markup {
+) -> Html {
     let Some(line) = line else {
         return html! {};
     };
@@ -283,7 +288,7 @@ fn file_header(
     model: &gilti_git::diff::Diff,
     file: &gilti_git::diff::File,
     abbreviated_oid_chars: usize,
-) -> Markup {
+) -> Html {
     let old = if file.old_path.is_empty() {
         "/dev/null"
     } else {

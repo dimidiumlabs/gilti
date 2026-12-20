@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
 // SPDX-License-Identifier: BSD-3-Clause
 
-use maud::{Markup, Render, html};
+use maud::{ToHtml, html};
 
 use super::{
     relative_time::RelativeTime,
@@ -15,9 +15,9 @@ pub struct BranchesTable<'a> {
     pub nowrap: bool,
 }
 
-impl Render for BranchesTable<'_> {
-    fn render(&self) -> Markup {
-        html! {
+impl ToHtml for BranchesTable<'_> {
+    fn append_html_to(&self, output: &mut maud::Output) {
+        output.push(maud::html_lazy! {
             (DataTable {
                 summary: Some("branches"),
                 frame: TableFrame::List { nowrap: self.nowrap },
@@ -39,7 +39,7 @@ impl Render for BranchesTable<'_> {
                     }
                 },
             })
-        }
+        });
     }
 }
 
@@ -50,9 +50,9 @@ pub struct TagsTable<'a> {
     pub nowrap: bool,
 }
 
-impl Render for TagsTable<'_> {
-    fn render(&self) -> Markup {
-        html! {
+impl ToHtml for TagsTable<'_> {
+    fn append_html_to(&self, output: &mut maud::Output) {
+        output.push(maud::html_lazy! {
             (DataTable {
                 summary: Some("tags"),
                 frame: TableFrame::List { nowrap: self.nowrap },
@@ -85,6 +85,6 @@ impl Render for TagsTable<'_> {
                     }
                 },
             })
-        }
+        });
     }
 }

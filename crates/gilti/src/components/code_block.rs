@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
 // SPDX-License-Identifier: BSD-3-Clause
 
-use maud::{Markup, Render, html};
+use maud::{Html, ToHtml, html};
 
 use crate::styles::classes::code_block;
 
@@ -24,8 +24,8 @@ pub struct CodeLine {
     pub anchor: String,
     pub old_number: Option<u32>,
     pub new_number: Option<u32>,
-    pub annotation: Option<Markup>,
-    pub content: Markup,
+    pub annotation: Option<Html>,
+    pub content: Html,
     pub style: LineStyle,
 }
 
@@ -36,9 +36,9 @@ pub struct CodeBlock<'a> {
     pub lines: Vec<CodeLine>,
 }
 
-impl Render for CodeBlock<'_> {
-    fn render(&self) -> Markup {
-        html! {
+impl ToHtml for CodeBlock<'_> {
+    fn append_html_to(&self, output: &mut maud::Output) {
+        output.push(maud::html_lazy! {
             table summary=(self.summary) class=(code_block::ROOT) {
                 @for line in &self.lines {
                     tr id=(&line.anchor) class=(line.style.class()) {
@@ -60,7 +60,7 @@ impl Render for CodeBlock<'_> {
                     }
                 }
             }
-        }
+        });
     }
 }
 
@@ -76,7 +76,7 @@ impl LineStyle {
     }
 }
 
-fn line_number(anchor: &str, number: Option<u32>) -> Markup {
+fn line_number(anchor: &str, number: Option<u32>) -> Html {
     html! {
         td class=(code_block::LINE_NUMBER) {
             @if let Some(number) = number {
@@ -105,7 +105,7 @@ pub fn text_lines(text: &str) -> Vec<CodeLine> {
 
 #[cfg(test)]
 mod tests {
-    use maud::Render;
+    use maud::ToHtml;
 
     use super::{CodeBlock, LineNumbers, text_lines};
 
@@ -117,7 +117,7 @@ mod tests {
             annotations: false,
             lines: text_lines("first\nsecond"),
         }
-        .render()
+        .to_html()
         .into_string();
 
         assert!(rendered.contains("id=\"n1\""));

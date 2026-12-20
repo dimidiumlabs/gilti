@@ -7,7 +7,7 @@
 # fmt: on
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["boto3==1.43.75", "shellous==0.42.0"]
+# dependencies = ["boto3==1.45.5", "shellous==0.42.0"]
 # ///
 
 from __future__ import annotations

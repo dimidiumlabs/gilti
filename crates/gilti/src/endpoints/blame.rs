@@ -30,7 +30,7 @@ pub async fn serve(
             return super::error(gilti_git::Error::Internal(error.to_string()));
         }
     };
-    let content = self::BlamePage { model: &model }.render();
+    let content = self::BlamePage { model: &model }.to_html();
     super::shared::render(
         context,
         &model.repository,
@@ -43,7 +43,7 @@ pub async fn serve(
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
 // SPDX-License-Identifier: BSD-3-Clause
 
-use maud::{Markup, Render, html};
+use maud::{Html, ToHtml, html};
 
 use crate::{
     components::{
@@ -57,13 +57,13 @@ use crate::{
 struct BlamePage<'a> {
     pub model: &'a gilti_git::blame::Blame,
 }
-impl Render for BlamePage<'_> {
-    fn render(&self) -> Markup {
-        render_content(self.model)
+impl ToHtml for BlamePage<'_> {
+    fn append_html_to(&self, output: &mut maud::Output) {
+        output.push(render_content(self.model));
     }
 }
 
-fn render_content(model: &gilti_git::blame::Blame) -> Markup {
+fn render_content(model: &gilti_git::blame::Blame) -> Html {
     let repo = crate::endpoints::shared::repository_url(&model.repository.name);
     let revision = crate::endpoints::shared::encode_path(&model.revision);
     let path = crate::endpoints::shared::encode_path(&model.path);
@@ -82,7 +82,7 @@ fn render_content(model: &gilti_git::blame::Blame) -> Markup {
     }
 }
 
-fn blame_table(model: &gilti_git::blame::Blame, repo: &str) -> Markup {
+fn blame_table(model: &gilti_git::blame::Blame, repo: &str) -> Html {
     let source = String::from_utf8_lossy(&model.bytes);
     let source_lines = source.split_inclusive('\n').collect::<Vec<_>>();
     let mut lines = Vec::new();
@@ -134,10 +134,10 @@ fn blame_table(model: &gilti_git::blame::Blame, repo: &str) -> Markup {
         annotations: true,
         lines,
     }
-    .render()
+    .to_html()
 }
 
-fn breadcrumbs(repository: &str, revision: &str, path: &str) -> Markup {
+fn breadcrumbs(repository: &str, revision: &str, path: &str) -> Html {
     let parts = path.split('/').collect::<Vec<_>>();
     html! {
         a href=(format!("{repository}/+/{revision}/+/tree")) { "root" }

@@ -59,7 +59,7 @@ mod tests {
     };
 
     use axum::body::{Body as AxumBody, Bytes};
-    use http::{HeaderValue, Request, Response};
+    use http::{HeaderValue, Request, Response, StatusCode};
     use tower::{ServiceBuilder, ServiceExt as _, service_fn};
     use tower_http::compression::CompressionLayer;
 
@@ -117,7 +117,9 @@ mod tests {
         );
     }
 
-    async fn selected_content_encoding(accept_encoding: &'static str) -> Option<HeaderValue> {
+    async fn selected_content_encoding(
+        accept_encoding: &'static str,
+    ) -> (StatusCode, Option<HeaderValue>) {
         let service = ServiceBuilder::new()
             .layer(
                 CompressionLayer::new()
@@ -134,7 +136,7 @@ mod tests {
                 )
             }));
 
-        service
+        let response = service
             .oneshot(
                 Request::builder()
                     .header(header::ACCEPT_ENCODING, accept_encoding)
@@ -142,21 +144,33 @@ mod tests {
                     .unwrap(),
             )
             .await
-            .unwrap()
-            .headers()
-            .get(header::CONTENT_ENCODING)
-            .cloned()
+            .unwrap();
+        (
+            response.status(),
+            response.headers().get(header::CONTENT_ENCODING).cloned(),
+        )
     }
 
     #[tokio::test]
-    async fn tower_compression_honors_quality_zero_and_wildcard_identity_preference() {
+    async fn tower_compression_negotiates_quality_wildcards_and_identity() {
+        let brotli = (StatusCode::OK, Some(HeaderValue::from_static("br")));
         assert_eq!(
             selected_content_encoding("gzip;q=0.3, br;q=0.8").await,
-            Some(HeaderValue::from_static("br"))
+            brotli
         );
-        assert_eq!(selected_content_encoding("gzip;q=0, br;q=0").await, None);
-        assert_eq!(selected_content_encoding("*;q=0").await, None);
-        assert_eq!(selected_content_encoding("*;q=0.5").await, None);
+        assert_eq!(
+            selected_content_encoding("gzip;q=0, br;q=0").await,
+            (StatusCode::OK, None)
+        );
+        assert_eq!(
+            selected_content_encoding("*;q=0").await,
+            (StatusCode::NOT_ACCEPTABLE, None)
+        );
+        assert_eq!(selected_content_encoding("*;q=0.5").await, brotli);
+        assert_eq!(
+            selected_content_encoding("*;q=0.5, identity;q=1").await,
+            (StatusCode::OK, None)
+        );
     }
 
     #[tokio::test]

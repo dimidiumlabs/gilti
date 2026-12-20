@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
 // SPDX-License-Identifier: BSD-3-Clause
 
-use maud::{Markup, Render, html};
+use maud::{Html, ToHtml, html};
 
 use crate::{
     components::{
@@ -38,7 +38,7 @@ pub async fn serve(
         model: &model,
         archive_formats: &context.archive_formats,
     }
-    .render();
+    .to_html();
     super::shared::render(
         context,
         &model.repository,
@@ -53,16 +53,16 @@ struct Page<'a> {
     model: &'a gilti_git::tag::Tag,
     archive_formats: &'a [gilti_git::archive::Format],
 }
-impl Render for Page<'_> {
-    fn render(&self) -> Markup {
-        content(self.model, self.archive_formats)
+impl ToHtml for Page<'_> {
+    fn append_html_to(&self, output: &mut maud::Output) {
+        output.push(content(self.model, self.archive_formats));
     }
 }
 
 pub fn content(
     model: &gilti_git::tag::Tag,
     archive_formats: &[gilti_git::archive::Format],
-) -> Markup {
+) -> Html {
     let repo = crate::endpoints::shared::repository_url(&model.repository.name);
     let revision = crate::endpoints::shared::encode_path(&model.reference);
     let mut metadata = vec![KeyValue {

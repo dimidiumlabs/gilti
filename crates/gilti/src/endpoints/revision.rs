@@ -28,7 +28,7 @@ pub async fn serve(
         archive_formats: &context.archive_formats,
         abbreviated_oid_chars: context.browser.abbreviated_oid_chars,
     }
-    .render();
+    .to_html();
     super::shared::render_with_options(
         context,
         &model.repository,
@@ -51,7 +51,7 @@ pub async fn serve(
 
 // Route-specific presentation for the repository page.
 
-use maud::{Markup, Render, html};
+use maud::{Html, ToHtml, html};
 
 use crate::{
     components::key_value::{KeyValue, KeyValueList},
@@ -64,14 +64,14 @@ struct Page<'a> {
     archive_formats: &'a [gilti_git::archive::Format],
     abbreviated_oid_chars: usize,
 }
-impl Render for Page<'_> {
-    fn render(&self) -> Markup {
-        content(
+impl ToHtml for Page<'_> {
+    fn append_html_to(&self, output: &mut maud::Output) {
+        output.push(content(
             self.model,
             self.query,
             self.archive_formats,
             self.abbreviated_oid_chars,
-        )
+        ));
     }
 }
 
@@ -80,7 +80,7 @@ pub fn content(
     query: crate::endpoints::diff::Query,
     archive_formats: &[gilti_git::archive::Format],
     abbreviated_oid_chars: usize,
-) -> Markup {
+) -> Html {
     let repo = crate::endpoints::shared::repository_url(&model.repository.name);
     let revision = crate::endpoints::shared::encode_path(&model.revision);
     let patch_old = model.parents.first().map_or("HEAD", String::as_str);
@@ -158,7 +158,7 @@ pub fn content(
                 mode: query.mode,
                 path: None,
                 abbreviated_oid_chars,
-            }.render())
+            }.to_html())
         }
     } }
 }

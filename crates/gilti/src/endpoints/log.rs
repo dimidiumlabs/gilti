@@ -150,7 +150,7 @@ pub async fn serve(
             path: path.as_deref(),
             page_size: context.browser.log_commits_per_page,
         }
-        .render(),
+        .to_html(),
         &method,
     )
 }
@@ -193,7 +193,7 @@ mod tests {
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
 // SPDX-License-Identifier: BSD-3-Clause
 
-use maud::{Markup, Render, html};
+use maud::{Html, ToHtml, html};
 
 use crate::{components::log_table::LogTable, styles::classes::log};
 
@@ -204,9 +204,14 @@ struct LogPage<'a> {
     pub path: Option<&'a str>,
     pub page_size: usize,
 }
-impl Render for LogPage<'_> {
-    fn render(&self) -> Markup {
-        render_content(self.model, self.query, self.path, self.page_size)
+impl ToHtml for LogPage<'_> {
+    fn append_html_to(&self, output: &mut maud::Output) {
+        output.push(render_content(
+            self.model,
+            self.query,
+            self.path,
+            self.page_size,
+        ));
     }
 }
 
@@ -225,7 +230,7 @@ fn render_navigation_search(
     model: &gilti_git::history::History,
     query: &Query,
     path: Option<&str>,
-) -> Markup {
+) -> Html {
     html! {
         form method="get" action=(log_url(model, path)) {
             @if query.show_message { input type="hidden" name="showmsg" value="1"; }
@@ -248,7 +253,7 @@ fn render_content(
     query: &Query,
     path: Option<&str>,
     page_size: usize,
-) -> Markup {
+) -> Html {
     let base = log_url(model, path);
     let expand_url = format!(
         "{}{}",

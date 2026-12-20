@@ -66,7 +66,7 @@ fn clone_url(
 
 // Repository summary presentation.
 
-use maud::{Markup, html};
+use maud::{Html, html};
 
 use crate::{
     components::{
@@ -81,7 +81,7 @@ pub fn content(
     model: &gilti_git::overview::Overview,
     clone_url: &str,
     archive_formats: &[gilti_git::archive::Format],
-) -> Markup {
+) -> Html {
     let repository_url = crate::urls::repository(&model.repository.name);
     html! { div {
         @if model.empty {
@@ -129,7 +129,7 @@ pub fn content(
 
 // Repository shell page. URLs and repository labels are presentation data supplied by views.
 
-use maud::Render;
+use maud::ToHtml;
 
 use crate::components::layout::{Layout, NavigationLink, NestedLink};
 
@@ -139,14 +139,14 @@ pub(crate) struct RepositoryPage<'a> {
     pub repository_name: &'a str,
     pub description: &'a str,
     pub navigation_links: Vec<NavigationLink<'a>>,
-    pub navigation_search: Option<Markup>,
-    pub sidebar: Option<Markup>,
-    pub content: Markup,
+    pub navigation_search: Option<Html>,
+    pub sidebar: Option<Html>,
+    pub content: Html,
 }
 
-impl Render for RepositoryPage<'_> {
-    fn render(&self) -> Markup {
-        Layout {
+impl ToHtml for RepositoryPage<'_> {
+    fn append_html_to(&self, output: &mut maud::Output) {
+        output.push(Layout {
             root_title: self.root_title,
             description: self.description,
             nested_links: vec![NestedLink {
@@ -157,7 +157,6 @@ impl Render for RepositoryPage<'_> {
             navigation_search: self.navigation_search.clone(),
             sidebar: self.sidebar.clone(),
             content: self.content.clone(),
-        }
-        .render()
+        });
     }
 }

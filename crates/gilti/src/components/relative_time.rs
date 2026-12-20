@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
 // SPDX-License-Identifier: BSD-3-Clause
 
-use maud::{Markup, Render, html};
+use maud::ToHtml;
 
 use crate::styles::classes::relative_time;
 
@@ -16,11 +16,11 @@ impl RelativeTime {
     }
 }
 
-impl Render for RelativeTime {
-    fn render(&self) -> Markup {
+impl ToHtml for RelativeTime {
+    fn append_html_to(&self, output: &mut maud::Output) {
         let (amount, unit) = parts_at(self.timestamp, now());
         let datetime = rfc3339(self.timestamp);
-        html! {
+        output.push(maud::html_lazy! {
             time class=(relative_time::ROOT)
                     datetime=(&datetime)
                     title=(&datetime)
@@ -29,7 +29,7 @@ impl Render for RelativeTime {
                     data-unit=(unit) {
                 (amount) " " (suffix(unit)) " ago"
             }
-        }
+        });
     }
 }
 
@@ -141,7 +141,7 @@ mod tests {
 
     #[test]
     fn renders_semantic_relative_time_attributes() {
-        let rendered = RelativeTime { timestamp: 0 }.render().into_string();
+        let rendered = RelativeTime { timestamp: 0 }.to_html().into_string();
         assert!(rendered.contains("<time"));
         assert!(rendered.contains("datetime=\"1970-01-01T00:00:00Z\""));
         assert!(rendered.contains("title=\"1970-01-01T00:00:00Z\""));

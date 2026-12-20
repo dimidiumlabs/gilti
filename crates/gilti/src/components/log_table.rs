@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
 // SPDX-License-Identifier: BSD-3-Clause
 
-use maud::{Markup, Render, html};
+use maud::{Html, ToHtml, html};
 
 use super::{
     relative_time::RelativeTime,
@@ -22,9 +22,9 @@ pub enum LogTable<'a> {
     },
 }
 
-impl Render for LogTable<'_> {
-    fn render(&self) -> Markup {
-        match self {
+impl ToHtml for LogTable<'_> {
+    fn append_html_to(&self, output: &mut maud::Output) {
+        output.push(match self {
             Self::Summary {
                 repository_url,
                 commits,
@@ -35,11 +35,11 @@ impl Render for LogTable<'_> {
                 expand_url,
                 branch_suffix,
             } => render_history(model, *show_message, expand_url, branch_suffix),
-        }
+        });
     }
 }
 
-fn render_summary(repository_url: &str, commits: &[gilti_git::overview::Commit]) -> Markup {
+fn render_summary(repository_url: &str, commits: &[gilti_git::overview::Commit]) -> Html {
     html! {
         (DataTable {
             summary: Some("recent commits"),
@@ -100,7 +100,7 @@ fn render_history(
     show_message: bool,
     expand_url: &str,
     branch_suffix: &str,
-) -> Markup {
+) -> Html {
     let repository_url = crate::urls::repository(&model.repository.name);
     let columns = if model.graph { 6 } else { 5 };
     html! {
@@ -185,7 +185,7 @@ fn render_history(
     }
 }
 
-fn graph(line: &str) -> Markup {
+fn graph(line: &str) -> Html {
     html! {
         @for (index, character) in line.chars().enumerate() {
             span class=(graph_class(index / 2 % 6 + 1)) { (character) }
@@ -204,7 +204,7 @@ fn graph_class(column: usize) -> &'static str {
     ][column - 1]
 }
 
-fn age(identity: &gilti_git::commit::Identity) -> Markup {
+fn age(identity: &gilti_git::commit::Identity) -> Html {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |duration| duration.as_secs().min(i64::MAX as u64) as i64);
@@ -212,14 +212,14 @@ fn age(identity: &gilti_git::commit::Identity) -> Markup {
         return RelativeTime {
             timestamp: identity.timestamp,
         }
-        .render();
+        .to_html();
     }
     let local = identity.timestamp + i64::from(identity.offset_minutes) * 60;
     let Some(value) = gilti_git::time::utc(local) else {
         return RelativeTime {
             timestamp: identity.timestamp,
         }
-        .render();
+        .to_html();
     };
     html! {
         (format!(

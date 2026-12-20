@@ -63,7 +63,7 @@ pub async fn serve(
         model: &model,
         query: &query,
     }
-    .render();
+    .to_html();
     super::shared::render_with_options(
         context,
         &model.repository,
@@ -82,7 +82,7 @@ pub async fn serve(
 
 // Route-specific presentation for the repository page.
 
-use maud::{Markup, Render, html};
+use maud::{Html, ToHtml, html};
 
 use crate::styles::classes::stats;
 
@@ -90,16 +90,16 @@ struct Page<'a> {
     model: &'a gilti_git::stats::Stats,
     query: &'a crate::endpoints::stats::Query,
 }
-impl Render for Page<'_> {
-    fn render(&self) -> Markup {
-        content(self.model, self.query)
+impl ToHtml for Page<'_> {
+    fn append_html_to(&self, output: &mut maud::Output) {
+        output.push(content(self.model, self.query));
     }
 }
 
 fn options_sidebar(
     query: &crate::endpoints::stats::Query,
     browser: &crate::config::ConfigBrowser,
-) -> Markup {
+) -> Html {
     html! {
         form method="get" aria-label="stat options" {
             strong { "stat options" }
@@ -121,7 +121,7 @@ fn options_sidebar(
     }
 }
 
-pub fn content(model: &gilti_git::stats::Stats, query: &crate::endpoints::stats::Query) -> Markup {
+pub fn content(model: &gilti_git::stats::Stats, query: &crate::endpoints::stats::Query) -> Html {
     let shown = query
         .top
         .unwrap_or(model.authors.len())

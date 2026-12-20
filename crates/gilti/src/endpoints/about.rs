@@ -26,7 +26,7 @@ pub async fn serve(
         readme: &readme,
         format: model.format,
     }
-    .render();
+    .to_html();
     super::shared::render(
         context,
         &model.repository,
@@ -41,7 +41,7 @@ pub async fn serve(
 
 // Repository README presentation.
 
-use maud::{Markup, PreEscaped, Render, html};
+use maud::{Html, ToHtml};
 use pulldown_cmark::{Event, Options, Parser, html as cmark_html};
 
 struct AboutPage<'a> {
@@ -49,18 +49,18 @@ struct AboutPage<'a> {
     pub format: gilti_git::about::ReadmeFormat,
 }
 
-impl Render for AboutPage<'_> {
-    fn render(&self) -> Markup {
-        html! { div {
+impl ToHtml for AboutPage<'_> {
+    fn append_html_to(&self, output: &mut maud::Output) {
+        output.push(maud::html_lazy! { div {
             @match self.format {
                 gilti_git::about::ReadmeFormat::Markdown => (render_markdown(self.readme)),
                 gilti_git::about::ReadmeFormat::PlainText => pre { (self.readme) },
             }
-        } }
+        } });
     }
 }
 
-fn render_markdown(source: &str) -> Markup {
+fn render_markdown(source: &str) -> Html {
     let options = Options::ENABLE_TABLES
         | Options::ENABLE_FOOTNOTES
         | Options::ENABLE_STRIKETHROUGH
@@ -71,12 +71,12 @@ fn render_markdown(source: &str) -> Markup {
     });
     let mut output = String::new();
     cmark_html::push_html(&mut output, events);
-    PreEscaped(output)
+    Html::from_already_escaped(output)
 }
 
 #[cfg(test)]
 mod tests {
-    use maud::Render;
+    use maud::ToHtml;
 
     use super::AboutPage;
 
@@ -86,7 +86,7 @@ mod tests {
             readme: "# Project\n\nA **useful** project.\n\n<script>alert(1)</script>",
             format: gilti_git::about::ReadmeFormat::Markdown,
         }
-        .render()
+        .to_html()
         .into_string();
 
         assert!(rendered.contains("<h1>Project</h1>"));
@@ -101,7 +101,7 @@ mod tests {
             readme: "Project\n<b>plain text</b>",
             format: gilti_git::about::ReadmeFormat::PlainText,
         }
-        .render()
+        .to_html()
         .into_string();
 
         assert!(rendered.contains("<pre>Project\n&lt;b&gt;plain text&lt;/b&gt;</pre>"));

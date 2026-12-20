@@ -65,7 +65,7 @@ pub async fn serve(
         page_size: context.browser.repositories_per_page,
         description_chars: context.browser.description_chars,
     };
-    let document = document::render(&context.root_title, page.render()).into_string();
+    let document = document::render(&context.root_title, page.to_html()).into_string();
     let length = document.len();
     let body = axum::body::Body::from(document);
     axum::response::Response::builder()
@@ -80,7 +80,7 @@ pub async fn serve(
 
 // Global repository-list page and its list-specific presentation.
 
-use maud::{Markup, Render, html};
+use maud::{Html, ToHtml, html};
 
 use crate::{
     components::{
@@ -102,9 +102,9 @@ struct RepositoriesPage<'a> {
     pub description_chars: usize,
 }
 
-impl Render for RepositoriesPage<'_> {
-    fn render(&self) -> Markup {
-        Layout {
+impl ToHtml for RepositoriesPage<'_> {
+    fn append_html_to(&self, output: &mut maud::Output) {
+        output.push(Layout {
             root_title: self.root_title,
             description: self.description,
             nested_links: Vec::new(),
@@ -121,13 +121,12 @@ impl Render for RepositoriesPage<'_> {
             }),
             sidebar: None,
             content: self.render_content(),
-        }
-        .render()
+        });
     }
 }
 
 impl RepositoriesPage<'_> {
-    fn render_content(&self) -> Markup {
+    fn render_content(&self) -> Html {
         html! {
             (DataTable {
                 summary: Some("repository list"),
@@ -161,7 +160,7 @@ impl RepositoriesPage<'_> {
                         }
                     }
                 }
-            }.render())
+            }.to_html())
             @if self.repositories.offset > 0 || self.repositories.has_next {
                 ul class=(repositories::PAGER) {
                     @if self.repositories.offset > 0 {

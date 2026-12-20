@@ -98,7 +98,7 @@ pub async fn serve(
         path: route.params.path.as_deref(),
         abbreviated_oid_chars: context.browser.abbreviated_oid_chars,
     }
-    .render();
+    .to_html();
     super::shared::render_with_options(
         context,
         &model.repository,
@@ -182,9 +182,9 @@ mod tests {
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
 // SPDX-License-Identifier: BSD-3-Clause
 
-use maud::{Markup, Render, html};
+use maud::{Html, ToHtml, html};
 
-pub fn options_sidebar(query: Query, browser: &crate::config::ConfigBrowser) -> Markup {
+pub fn options_sidebar(query: Query, browser: &crate::config::ConfigBrowser) -> Html {
     html! {
         form method="get" aria-label="diff options" {
             strong { "diff options" }

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
 // SPDX-License-Identifier: BSD-3-Clause
 
-use maud::{Render, html};
+use maud::{ToHtml, html};
 
 pub async fn serve(
     context: &super::shared::Context,
@@ -34,7 +34,7 @@ pub async fn serve(
     if format == Some("raw") {
         return raw(model, &method);
     }
-    let content = self::TreePage { model: &model }.render();
+    let content = self::TreePage { model: &model }.to_html();
     super::shared::render(
         context,
         &model.repository,
@@ -137,7 +137,7 @@ fn content_disposition(path: &str) -> String {
 // SPDX-FileCopyrightText: 2026 Nikolay Govorov
 // SPDX-License-Identifier: BSD-3-Clause
 
-use maud::Markup;
+use maud::Html;
 
 use crate::{
     components::{
@@ -151,13 +151,13 @@ use crate::{
 struct TreePage<'a> {
     pub model: &'a gilti_git::tree::Tree,
 }
-impl Render for TreePage<'_> {
-    fn render(&self) -> Markup {
-        render_content(self.model)
+impl ToHtml for TreePage<'_> {
+    fn append_html_to(&self, output: &mut maud::Output) {
+        output.push(render_content(self.model));
     }
 }
 
-fn render_content(model: &gilti_git::tree::Tree) -> Markup {
+fn render_content(model: &gilti_git::tree::Tree) -> Html {
     let repo = crate::endpoints::shared::repository_url(&model.repository.name);
     let revision = crate::endpoints::shared::encode_path(&model.revision);
     let prefix = format!("{repo}/+/{revision}/+/tree");
@@ -207,7 +207,7 @@ fn render_content(model: &gilti_git::tree::Tree) -> Markup {
                             }
                         }
                     }
-                } }.render())
+                } }.to_html())
             }
             gilti_git::tree::Content::Blob { oid, bytes, binary } => {
                 "blob: " (oid) " ("
@@ -244,7 +244,7 @@ fn symlink_path(path: &str, target: &str) -> String {
     parts.join("/")
 }
 
-fn breadcrumbs(prefix: &str, path: &str) -> Markup {
+fn breadcrumbs(prefix: &str, path: &str) -> Html {
     let parts = path.split('/').collect::<Vec<_>>();
     html! {
         a href=(prefix) { "root" }
@@ -256,7 +256,7 @@ fn breadcrumbs(prefix: &str, path: &str) -> Markup {
     }
 }
 
-fn text_blob(bytes: &[u8]) -> Markup {
+fn text_blob(bytes: &[u8]) -> Html {
     let text = String::from_utf8_lossy(bytes);
     CodeBlock {
         summary: "blob content",
@@ -264,10 +264,10 @@ fn text_blob(bytes: &[u8]) -> Markup {
         annotations: false,
         lines: text_lines(&text),
     }
-    .render()
+    .to_html()
 }
 
-fn binary_blob(bytes: &[u8]) -> Markup {
+fn binary_blob(bytes: &[u8]) -> Html {
     html! { table summary="blob content" class=(tree::BIN_BLOB) {
         tr { th { "ofs" } th { "hex dump" } th { "ascii" } }
         @for (row, chunk) in bytes.chunks(32).enumerate() {
