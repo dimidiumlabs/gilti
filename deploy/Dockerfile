@@ -24,7 +24,7 @@ RUN apt-get update && \
       gosu=1.17-3+b4 \
       libgcc-s1=14.2.0-19 \
       openssh-server=1:10.0p1-7+deb13u4 \
-      tini=0.19.0-3+b7 && \
+      tini=0.19.0-3+b8 && \
     groupadd --system --gid 10000 git && \
     useradd --system --uid 10000 --gid git --home-dir /var/lib/gilti/git --shell /bin/sh git && \
     passwd -d git && \
